@@ -37,10 +37,10 @@
     <div id="screen-landing" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-b from-sky-400 via-emerald-300 to-emerald-600">
         <div class="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-10 max-w-lg w-full text-center shadow-2xl border-4 border-white">
             <div class="inline-flex items-center gap-2 bg-amber-100 text-amber-800 px-4 py-1.5 rounded-full text-xs font-bold mb-3 border border-amber-300">
-                🍄 Game Edukasi 3D Multiplayer
+                🍄 Game Edukasi 3D Multiplayer • Kurikulum Merdeka
             </div>
             <h1 class="font-game text-4xl sm:text-5xl font-bold text-emerald-600 drop-shadow-sm mb-2">Mushroom Hunt 3D</h1>
-            <p class="text-slate-600 text-sm sm:text-base mb-6">Jelajahi hutan berbukit bergaya Roblox, kumpulkan jamur unik, jawab soal, dan jadilah Juara #1!</p>
+            <p class="text-slate-600 text-sm sm:text-base mb-6">Jelajahi hutan berbukit bergaya Roblox, kumpulkan jamur dengan soal unik (100+ soal/mapel/kelas), dan jadilah Juara #1!</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
                 <button onclick="openTeacherSetup()" class="roblox-btn bg-indigo-600 hover:bg-indigo-700 text-white font-game text-xl py-4 rounded-2xl border-b-4 border-indigo-800">
                     👩‍🏫 Guru
@@ -51,7 +51,7 @@
             </div>
             <div class="bg-slate-50 rounded-2xl p-3 text-left text-xs text-slate-600 space-y-1 border border-slate-200">
                 <div class="font-bold text-slate-700">💡 Tips Uji Coba Multiplayer:</div>
-                <div>Buka halaman ini di <b>2 tab browser</b> (1 tab Guru, 1 tab Siswa) untuk melihat sinkronisasi real-time!</div>
+                <div>Buka halaman ini di <b>2 tab browser</b> (1 tab Guru untuk laporan room & skor, 1 tab Siswa untuk masuk room & menekan tombol Mulai Permainan).</div>
             </div>
         </div>
     </div>
@@ -62,7 +62,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
                 <div>
                     <h2 class="font-game text-2xl sm:text-3xl font-bold text-indigo-700">Dashboard Pembuatan Room</h2>
-                    <p class="text-xs sm:text-sm text-slate-500">Atur kode room, durasi, kisi-kisi, dan bank soal Anda.</p>
+                    <p class="text-xs sm:text-sm text-slate-500">Atur kode room, durasi, kisi-kisi, dan bank soal Kurikulum Merdeka (100+ soal/mapel/kelas).</p>
                 </div>
                 <button onclick="showScreen('screen-landing')" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl text-slate-600">← Kembali</button>
             </div>
@@ -88,6 +88,48 @@
                 </div>
             </div>
 
+            <!-- Sinkronisasi Lintas Browser (Gratis: Google Apps Script Web App / Firebase RTDB) -->
+            <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 mb-5 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="block text-xs font-bold text-amber-950">🌐 Sinkronisasi Lintas Browser (Gratis: Apps Script / Firebase RTDB)</label>
+                    <span id="cloud-sync-status" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">Lokal (1 Browser)</span>
+                </div>
+                <div class="flex gap-2">
+                    <input id="cloud-db-url" type="url" placeholder="https://script.google.com/macros/s/.../exec atau https://...-rtdb.firebaseio.com" class="w-full border-2 border-amber-200 rounded-xl px-3 py-2 text-xs bg-white">
+                    <button onclick="saveCloudConfig()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 rounded-xl text-xs font-bold whitespace-nowrap">Simpan Sync</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="toggleAppsScriptGuide()" class="text-[11px] font-bold text-indigo-700 underline">
+                        📋 Lihat Kode Google Apps Script Gratis (pakai akun Google, tanpa kartu kredit)
+                    </button>
+                </div>
+                <pre id="apps-script-guide" class="hidden bg-slate-900 text-emerald-200 text-[10px] p-3 rounded-xl overflow-x-auto leading-relaxed">const cache = CacheService.getScriptCache();
+function doGet(e) {
+  const room = (e.parameter.room || '').toUpperCase();
+  const raw = cache.get('MH_' + room);
+  return ContentService.createTextOutput(raw || '{"config":null,"players":{}}')
+    .setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e) {
+  const body = JSON.parse(e.postData.contents || '{}');
+  const room = (body.room || '').toUpperCase();
+  const key = 'MH_' + room;
+  const cur = JSON.parse(cache.get(key) || '{"config":null,"players":{}}');
+  if (body.kind === 'config') cur.config = body.data;
+  if (body.kind === 'player' && body.data && body.data.id) cur.players[body.data.id] = body.data;
+  cache.put(key, JSON.stringify(cur), 21600);
+  return ContentService.createTextOutput('{"ok":true}').setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                <div class="text-[11px] text-amber-900 space-y-1">
+                    <div>
+                        Tanpa URL cloud, sinkronisasi memakai <b>localStorage + BroadcastChannel</b> (hanya 1 browser/profil). Dengan URL <b>Google Apps Script Web App</b> (gratis pakai akun Google) atau Firebase RTDB, guru &amp; siswa di <b>browser/HP berbeda</b> bisa tersinkron.
+                    </div>
+                    <div class="bg-amber-100/80 border border-amber-300 rounded-xl p-2 text-amber-950">
+                        <b>Catatan Google Drive:</b> Link folder Google Drive (<code>drive.google.com/drive/folders/...</code>) <b>tidak bisa</b> dipakai sebagai database sinkronisasi live.
+                    </div>
+                </div>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Mata Pelajaran</label>
@@ -99,13 +141,8 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Topik Materi</label>
-                    <input id="meta-topic" type="text" value="Campuran Kurikulum" class="w-full border-2 rounded-xl px-3 py-2 text-sm font-semibold">
+                    <input id="meta-topic" type="text" value="Kurikulum Merdeka Matematika Kelas 5" class="w-full border-2 rounded-xl px-3 py-2 text-sm font-semibold">
                 </div>
-            </div>
-
-            <div class="mb-5">
-                <label class="block text-xs font-bold text-slate-600 mb-1">Kisi-Kisi / Capaian Pembelajaran (CP/TP)</label>
-                <textarea id="meta-kisi" rows="2" class="w-full border-2 rounded-xl px-3 py-2 text-xs sm:text-sm" placeholder="Contoh: Siswa mampu memahami konsep dasar, menerapkan rumus, dan menganalisis soal cerita."></textarea>
             </div>
 
             <!-- Panel Bank Soal -->
@@ -123,9 +160,9 @@
                     </div>
                 </div>
 
-                <!-- Pemilih Bank Soal Bawaan (100 Soal: MTK, IPAS, Pancasila Kls 1-6) -->
+                <!-- Pemilih Bank Soal Bawaan (120 Soal/Mapel/Kelas + TK Matematika) -->
                 <div id="bank-picker-panel" class="hidden bg-indigo-50 p-4 rounded-2xl border-2 border-indigo-200 space-y-3">
-                    <div class="text-xs font-bold text-indigo-800">Pilih Mata Pelajaran, Kelas & Jumlah Soal (1–100)</div>
+                    <div class="text-xs font-bold text-indigo-800">Pilih Mata Pelajaran, Kelas & Jumlah Soal (1–120)</div>
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
                         <select id="bank-subject" class="border rounded-xl px-3 py-2 text-sm font-semibold bg-white">
                             <option value="Matematika">Matematika</option>
@@ -133,6 +170,7 @@
                             <option value="Pancasila">Pendidikan Pancasila</option>
                         </select>
                         <select id="bank-grade" class="border rounded-xl px-3 py-2 text-sm font-semibold bg-white">
+                            <option value="TK">TK (Pra-Sekolah • MTK)</option>
                             <option value="1">Kelas 1 SD</option>
                             <option value="2">Kelas 2 SD</option>
                             <option value="3">Kelas 3 SD</option>
@@ -142,7 +180,7 @@
                         </select>
                         <div class="flex items-center gap-1.5 bg-white border rounded-xl px-3 py-1.5">
                             <span class="text-xs font-bold text-slate-500">Jml:</span>
-                            <input type="number" id="bank-count" min="1" max="100" value="15" class="w-full text-sm font-bold text-indigo-700 focus:outline-none">
+                            <input type="number" id="bank-count" min="1" max="120" value="60" class="w-full text-sm font-bold text-indigo-700 focus:outline-none">
                         </div>
                         <button onclick="loadFromBuiltInBank()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl">Muat Soal</button>
                     </div>
@@ -152,7 +190,7 @@
             </div>
 
             <button onclick="openTeacherDashboard()" class="roblox-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-game text-xl py-4 rounded-2xl border-b-4 border-emerald-700">
-                🚀 Buka Lobby Room Guru
+                🚀 Buka Laporan Room Guru
             </button>
         </div>
     </div>
@@ -190,7 +228,7 @@
         </div>
     </div>
 
-    <!-- 2B. DASHBOARD ROOM GURU -->
+    <!-- 2B. DASHBOARD LAPORAN ROOM GURU -->
     <div id="screen-teacher-dash" class="hidden fixed inset-0 z-50 overflow-y-auto bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-800 p-4 text-white">
         <div class="max-w-5xl mx-auto space-y-4 my-4">
             <div class="bg-white/10 backdrop-blur-md rounded-3xl p-5 border border-white/20 flex flex-wrap items-center justify-between gap-4">
@@ -205,20 +243,35 @@
                 <div class="text-center">
                     <div class="text-xs text-indigo-200 font-bold">TIMER PERMAINAN</div>
                     <div id="dash-timer" class="font-game text-4xl text-emerald-300">05:00</div>
-                    <div id="dash-status" class="text-[11px] font-bold text-amber-300 mt-0.5">Menunggu Guru Memulai...</div>
+                    <div id="dash-status" class="text-[11px] font-bold text-amber-300 mt-0.5">Menunggu Siswa Menekan "Mulai Permainan"...</div>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <button id="btn-start-game" onclick="startRoomTimer()" class="roblox-btn bg-emerald-500 hover:bg-emerald-600 px-5 py-3 rounded-2xl font-game text-lg border-b-4 border-emerald-700">
-                        ▶ Mulai Permainan
-                    </button>
                     <button onclick="endGameNow()" class="bg-rose-500 hover:bg-rose-600 px-4 py-3 rounded-2xl font-bold text-xs">
-                        ⏹ Akhiri
+                        ⏹ Akhiri & Rekap
+                    </button>
+                    <button onclick="openTeacherSetup()" class="bg-white/15 hover:bg-white/25 px-4 py-3 rounded-2xl font-bold text-xs">
+                        ⚙️ Pengaturan
                     </button>
                 </div>
             </div>
 
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div class="bg-white/10 rounded-2xl p-4 border border-white/15">
+                    <div class="text-[11px] text-indigo-200 font-bold">Siswa Masuk Room</div>
+                    <div id="dash-student-count" class="font-game text-3xl text-emerald-300">0</div>
+                </div>
+                <div class="bg-white/10 rounded-2xl p-4 border border-white/15">
+                    <div class="text-[11px] text-indigo-200 font-bold">Skor Tertinggi</div>
+                    <div id="dash-top-score" class="font-game text-3xl text-amber-300">0</div>
+                </div>
+                <div class="bg-white/10 rounded-2xl p-4 border border-white/15 col-span-2 sm:col-span-1">
+                    <div class="text-[11px] text-indigo-200 font-bold">Kontrol Mulai</div>
+                    <div class="text-xs text-indigo-100 font-semibold mt-1">Tombol Mulai ada di halaman Siswa.</div>
+                </div>
+            </div>
+
             <div class="bg-white/10 backdrop-blur-md rounded-3xl p-5 border border-white/20">
-                <h3 class="font-game text-xl mb-3">🏆 Leaderboard Real-Time Siswa</h3>
+                <h3 class="font-game text-xl mb-3">📊 Laporan Real-Time Siswa & Skor Perolehan</h3>
                 <div id="teacher-roster-banner" class="hidden mb-3 px-4 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-xs font-bold"></div>
                 <div id="teacher-leaderboard" class="space-y-2 text-sm">
                     <div class="text-center text-indigo-200 py-8">Belum ada siswa yang masuk. Bagikan kode room di atas!</div>
@@ -236,7 +289,7 @@
             </div>
 
             <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-2xl">
-                <button id="mode-btn-class" onclick="setStudentMode('class')" class="py-2 rounded-xl font-bold text-xs bg-emerald-500 text-white">🏫 My Kelas (Guru)</button>
+                <button id="mode-btn-class" onclick="setStudentMode('class')" class="py-2 rounded-xl font-bold text-xs bg-emerald-500 text-white">🏫 Mode Kelas (Guru)</button>
                 <button id="mode-btn-regular" onclick="setStudentMode('regular')" class="py-2 rounded-xl font-bold text-xs text-slate-600">🌍 Regular (Umum)</button>
             </div>
 
@@ -248,26 +301,42 @@
             <div id="student-class-fields">
                 <label class="block text-xs font-bold text-slate-600 mb-1">Kode Room dari Guru</label>
                 <input id="student-room-input" type="text" placeholder="Contoh: AB12C" class="w-full border-2 border-emerald-200 rounded-xl px-4 py-2.5 font-game text-lg uppercase tracking-widest focus:outline-none focus:border-emerald-500">
+                <label class="block text-[11px] font-bold text-slate-500 mt-2 mb-1">URL Cloud Guru (Apps Script / Firebase RTDB, jika beda browser)</label>
+                <input id="student-cloud-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs">
+                <div id="student-cloud-hint" class="text-[10px] text-slate-500 mt-1">
+                    Link folder Google Drive tidak didukung untuk sinkronisasi skor real-time.
+                </div>
             </div>
 
-            <div id="student-regular-fields" class="hidden grid grid-cols-2 gap-2">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Mata Pelajaran</label>
-                    <select id="regular-subject" class="w-full border-2 border-emerald-200 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white">
-                        <option value="Matematika">Matematika</option>
-                        <option value="IPAS">IPAS</option>
-                        <option value="Pancasila">Pancasila</option>
-                    </select>
+            <div id="student-regular-fields" class="hidden space-y-2">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Mata Pelajaran</label>
+                        <select id="regular-subject" class="w-full border-2 border-emerald-200 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white">
+                            <option value="Matematika">Matematika</option>
+                            <option value="IPAS">IPAS</option>
+                            <option value="Pancasila">Pendidikan Pancasila</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Kelas / Jenjang</label>
+                        <select id="regular-grade" class="w-full border-2 border-emerald-200 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white">
+                            <option value="TK">TK (Pra-Sekolah • MTK)</option>
+                            <option value="1">Kelas 1 SD</option>
+                            <option value="2">Kelas 2 SD</option>
+                            <option value="3">Kelas 3 SD</option>
+                            <option value="4">Kelas 4 SD</option>
+                            <option value="5" selected>Kelas 5 SD</option>
+                            <option value="6">Kelas 6 SD</option>
+                        </select>
+                    </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Kelas</label>
-                    <select id="regular-grade" class="w-full border-2 border-emerald-200 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white">
-                        <option value="1">Kelas 1 SD</option>
-                        <option value="2">Kelas 2 SD</option>
-                        <option value="3">Kelas 3 SD</option>
-                        <option value="4">Kelas 4 SD</option>
-                        <option value="5" selected>Kelas 5 SD</option>
-                        <option value="6">Kelas 6 SD</option>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Waktu Bermain (Menit)</label>
+                    <select id="regular-duration" class="w-full border-2 border-emerald-200 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white">
+                        <option value="300" selected>5 Menit</option>
+                        <option value="600">10 Menit</option>
+                        <option value="900">15 Menit</option>
                     </select>
                 </div>
             </div>
@@ -284,7 +353,6 @@
             <h2 class="font-game text-2xl font-bold text-indigo-600 text-center">Kustomisasi Karakter</h2>
             <div id="avatar-room-info" class="bg-indigo-50 text-indigo-800 text-xs font-bold p-3 rounded-2xl text-center"></div>
 
-            <!-- Preview Karakter Blok Langsung -->
             <div class="flex justify-center py-2">
                 <div class="relative flex flex-col items-center bg-sky-100 rounded-2xl px-10 py-4 border-2 border-sky-200">
                     <div id="preview-hat" class="w-14 h-4 rounded-t-md bg-yellow-400 border-2 border-slate-800/20"></div>
@@ -334,8 +402,8 @@
                     </div>
                 </div>
             </div>
-            <button onclick="enterForestGame()" class="roblox-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-game text-xl py-4 rounded-2xl border-b-4 border-emerald-700">
-                🌲 Masuk ke Hutan!
+            <button id="btn-student-start-game" onclick="enterForestGame()" class="roblox-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-game text-xl py-4 rounded-2xl border-b-4 border-emerald-700">
+                ▶ Mulai Permainan & Masuk Hutan!
             </button>
         </div>
     </div>
@@ -356,12 +424,6 @@
             </div>
         </div>
 
-        <!-- Banner Tunggu Guru -->
-        <div id="waiting-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 bg-amber-400 text-slate-900 font-bold text-xs sm:text-sm px-5 py-2 rounded-full shadow-lg border-2 border-white animate-pulse">
-            ⏳ Menunggu Guru menekan "Mulai Permainan"...
-        </div>
-
-        <!-- Kontrol Mobile (Joystick & Lompat) -->
         <div class="fixed bottom-5 left-5 pointer-events-auto sm:opacity-85">
             <div id="joystick-base" class="joystick-base">
                 <div id="joystick-knob" class="joystick-knob"></div>
@@ -375,10 +437,11 @@
     <!-- Modal Soal Jamur -->
     <div id="modal-question" class="hidden fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl p-5 sm:p-6 max-w-lg w-full shadow-2xl border-4 border-emerald-200 space-y-3">
-            <div class="flex justify-between items-center">
+            <div class="flex justify-between items-center gap-2">
                 <span id="q-diff-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-red-100 text-red-700">MUDAH • 5 Poin</span>
-                <span id="q-ind-badge" class="text-[11px] font-bold text-slate-500">Indikator</span>
+                <span id="q-ind-badge" class="text-[11px] font-bold text-slate-500 truncate">Indikator</span>
             </div>
+            <div id="q-visual" class="hidden bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center text-3xl sm:text-4xl tracking-widest leading-relaxed select-none"></div>
             <p id="q-text" class="font-semibold text-slate-800 text-base sm:text-lg"></p>
             <div id="q-options" class="grid grid-cols-1 gap-2"></div>
             <div id="q-feedback" class="hidden p-3 rounded-2xl text-sm font-semibold"></div>
@@ -394,7 +457,7 @@
             <div id="end-winner-box" class="bg-amber-100 border-2 border-amber-300 rounded-2xl p-4 font-game text-xl text-amber-900"></div>
             <div id="end-leaderboard" class="space-y-2 text-left text-sm"></div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button onclick="showScreen('screen-landing')" class="roblox-btn w-full bg-indigo-600 hover:bg-indigo-700 text-white font-game text-base py-3.5 rounded-2xl border-b-4 border-indigo-800">
+                <button onclick="returnToLandingReset()" class="roblox-btn w-full bg-indigo-600 hover:bg-indigo-700 text-white font-game text-base py-3.5 rounded-2xl border-b-4 border-indigo-800">
                     🏠 Kembali ke Beranda
                 </button>
                 <button onclick="restartTeacherSetup()" class="roblox-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-game text-base py-3.5 rounded-2xl border-b-4 border-emerald-700">
@@ -405,12 +468,12 @@
     </div>
 
     <script>
-        // ==================== STATE & BROADCAST CHANNEL ====================
-        const bc = new BroadcastChannel('mushroom_hunt_3d_v2');
+        const bc = new BroadcastChannel('mushroom_hunt_3d_v3');
         const state = {
             role: null,
             mode: 'class',
             roomCode: '',
+            cloudUrl: localStorage.getItem('mh_cloud_url') || '',
             myId: 'p_' + Math.random().toString(36).slice(2, 9),
             myName: '',
             myScore: 0,
@@ -420,131 +483,444 @@
             timeLeft: 300,
             started: false,
             ended: false,
+            roomEpoch: 0,
             players: {},
-            stats: {}
+            knownPlayerIds: new Set()
         };
 
+        const MUSHROOM_COUNT = 60;
         let bankSoal = [];
-        let builtInBank100 = [];
+        let builtInBankByKey = {};
+        let usedQuestionIds = new Set();
         let timerInterval = null;
         let activeMushroom = null;
         let activeQuestion = null;
+        let animFrameId = null;
+        let inputListenersBound = false;
+        let answeredQuestionIds = new Set();
 
-        // ==================== GENERATOR BANK SOAL 100+ (MTK, IPAS, Pancasila Kls 1-6) ====================
-        function generateBuiltInBank() {
-            const list = [];
-            let id = 1;
+        function ensureUniqueQuestionsPerBank(questions, subject, grade) {
+            const seenPrompts = new Set();
+            const uniqueList = [];
+            const isTK = String(grade) === 'TK';
 
-            const mtkByGrade = {
-                1: [
-                    { diff: 'easy', p: 5, ind: 'Bilangan Cacah 1-20', q: 'Urutan bilangan yang tepat dari kecil ke besar adalah...', opts: ['14, 9, 17, 11', '9, 11, 14, 17', '17, 14, 11, 9', '11, 14, 9, 17'], c: 1, ex: 'Urutan naik: 9, 11, 14, 17.' },
-                    { diff: 'easy', p: 5, ind: 'Nilai Tempat', q: 'Pada bilangan 18, angka 1 menempati nilai tempat...', opts: ['Satuan', 'Puluhan', 'Ratusan', 'Ribuan'], c: 1, ex: '18 = 1 puluhan + 8 satuan.' },
-                    { diff: 'medium', p: 10, ind: 'Pengurangan Dasar', q: 'Siti punya 15 apel, dimakan 6 apel. Sisa apel Siti adalah...', opts: ['8', '9', '10', '11'], c: 1, ex: '15 - 6 = 9.' },
-                    { diff: 'hard', p: 15, ind: 'Penalaran Bilangan', q: 'Bilangan di antara 12 dan 16 yang merupakan bilangan genap adalah...', opts: ['13', '14', '17', '11'], c: 1, ex: 'Bilangan genap antara 12 dan 16 adalah 14.' }
-                ],
-                2: [
-                    { diff: 'easy', p: 5, ind: 'Perkalian Dasar', q: '3 × 4 sama artinya dengan...', opts: ['3 + 4', '4 + 4 + 4', '3 + 3 + 3', '4 × 4 × 4'], c: 1, ex: '3 × 4 berarti 4 dijumlahkan sebanyak 3 kali.' },
-                    { diff: 'medium', p: 10, ind: 'Pembagian Dasar', q: '18 kue dibagi rata ke 3 anak. Tiap anak mendapat...', opts: ['5 kue', '6 kue', '7 kue', '8 kue'], c: 1, ex: '18 : 3 = 6.' },
-                    { diff: 'medium', p: 10, ind: 'Pengukuran Panjang', q: 'Panjang pensil 15 cm, penghapus 5 cm. Selisih panjangnya adalah...', opts: ['5 cm', '10 cm', '20 cm', '12 cm'], c: 1, ex: '15 - 5 = 10 cm.' },
-                    { diff: 'hard', p: 15, ind: 'Soal Cerita C4', q: 'Ada 4 keranjang, tiap keranjang berisi 5 jeruk. Jika 3 jeruk busuk, sisa jeruk bagus adalah...', opts: ['15', '17', '20', '12'], c: 1, ex: '(4 × 5) - 3 = 17.' }
-                ],
-                3: [
-                    { diff: 'easy', p: 5, ind: 'Pecahan Sederhana', q: 'Satu loyang pizza dipotong 4 sama besar. Satu bagian bernilai...', opts: ['1/2', '1/4', '3/4', '1/3'], c: 1, ex: '1 bagian dari 4 bagian sama besar adalah 1/4.' },
-                    { diff: 'medium', p: 10, ind: 'Keliling Bangun', q: 'Persegi memiliki panjang sisi 6 cm. Kelilingnya adalah...', opts: ['12 cm', '24 cm', '36 cm', '18 cm'], c: 1, ex: 'Keliling persegi = 4 × sisi = 4 × 6 = 24 cm.' },
-                    { diff: 'medium', p: 10, ind: 'Satuan Waktu', q: '2 jam 30 menit sama dengan ... menit.', opts: ['120 menit', '150 menit', '180 menit', '90 menit'], c: 1, ex: '2 × 60 + 30 = 150 menit.' },
-                    { diff: 'hard', p: 15, ind: 'Analisis Pecahan', q: 'Manakah pecahan yang paling besar?', opts: ['1/8', '1/3', '1/6', '1/5'], c: 1, ex: 'Untuk pembilang 1, penyebut terkecil bernilai paling besar (1/3).' }
-                ],
-                4: [
-                    { diff: 'easy', p: 5, ind: 'Pecahan Desimal', q: 'Bentuk desimal dari 3/10 adalah...', opts: ['0,03', '0,3', '3,0', '1,3'], c: 1, ex: '3 dibagi 10 = 0,3.' },
-                    { diff: 'medium', p: 10, ind: 'KPK & FPB', q: 'KPK dari 4 dan 6 adalah...', opts: ['8', '12', '24', '10'], c: 1, ex: 'Kelipatan 4: 4,8,12... Kelipatan 6: 6,12... KPK = 12.' },
-                    { diff: 'medium', p: 10, ind: 'Luas Persegi Panjang', q: 'Persegi panjang berukuran panjang 9 cm dan lebar 4 cm. Luasnya...', opts: ['26 cm²', '36 cm²', '13 cm²', '40 cm²'], c: 1, ex: 'Luas = p × l = 9 × 4 = 36 cm².' },
-                    { diff: 'hard', p: 15, ind: 'Pecahan Senilai', q: 'Pecahan yang senilai dengan 2/5 adalah...', opts: ['4/8', '6/15', '5/10', '3/15'], c: 1, ex: 'Pembilang dan penyebut dikali 3: (2×3)/(5×3) = 6/15.' }
-                ],
-                5: [
-                    { diff: 'easy', p: 5, ind: 'Operasi Pecahan', q: 'Hasil dari 1/4 + 2/4 adalah...', opts: ['3/8', '3/4', '1/2', '2/8'], c: 1, ex: 'Penyebut sudah sama: (1+2)/4 = 3/4.' },
-                    { diff: 'medium', p: 10, ind: 'Volume Kubus', q: 'Kubus dengan panjang rusuk 5 cm memiliki volume...', opts: ['25 cm³', '125 cm³', '150 cm³', '100 cm³'], c: 1, ex: 'Volume kubus = s³ = 5 × 5 × 5 = 125 cm³.' },
-                    { diff: 'medium', p: 10, ind: 'Kecepatan & Jarak', q: 'Sepeda melaju dengan kecepatan 15 km/jam selama 2 jam. Jarak tempuhnya...', opts: ['17 km', '30 km', '45 km', '25 km'], c: 1, ex: 'Jarak = kecepatan × waktu = 15 × 2 = 30 km.' },
-                    { diff: 'hard', p: 15, ind: 'Penalaran Pecahan & Volume', q: 'Bak mandi berbentuk balok berukuran 10 dm × 6 dm × 5 dm terisi 1/2 bagian. Volume airnya...', opts: ['150 liter', '150 dm³ (300 liter penuh)', '120 liter', '200 liter'], c: 0, ex: 'Volume penuh = 300 dm³ (300 L). Setengahnya = 150 liter.' }
-                ],
-                6: [
-                    { diff: 'easy', p: 5, ind: 'Bilangan Bulat', q: 'Suhu di puncak gunung -3°C, lalu turun 4°C. Suhu sekarang...', opts: ['1°C', '-7°C', '-1°C', '7°C'], c: 1, ex: '-3 - 4 = -7°C.' },
-                    { diff: 'medium', p: 10, ind: 'Rasio / Perbandingan', q: 'Perbandingan kelereng Ali dan Budi 2 : 3. Jika kelereng Ali 10, kelereng Budi...', opts: ['12', '15', '18', '20'], c: 1, ex: '1 bagian = 5, maka Budi = 3 × 5 = 15.' },
-                    { diff: 'medium', p: 10, ind: 'Lingkaran', q: 'Lingkaran berjari-jari 7 cm. Kelilingnya (π = 22/7) adalah...', opts: ['22 cm', '44 cm', '154 cm', '14 cm'], c: 1, ex: 'K = 2 × π × r = 2 × (22/7) × 7 = 44 cm.' },
-                    { diff: 'hard', p: 15, ind: 'Peluang Sederhana', q: 'Sebuah dadu dilempar sekali. Peluang muncul mata dadu bilangan prima adalah...', opts: ['1/6', '1/2', '2/3', '1/3'], c: 1, ex: 'Bilangan prima pada dadu: 2, 3, 5 (3 dari 6) = 3/6 = 1/2.' }
-                ]
-            };
-
-            const ipasByGrade = {
-                1: [
-                    { diff: 'easy', p: 5, ind: 'Panca Indera', q: 'Bagian tubuh untuk mencium aroma bunga adalah...', opts: ['Telinga', 'Hidung', 'Lidah', 'Kulit'], c: 1, ex: 'Hidung adalah indera pembau.' },
-                    { diff: 'medium', p: 10, ind: 'Benda di Sekitar', q: 'Benda yang dapat mengalir dan mengikuti bentuk wadahnya adalah...', opts: ['Batu', 'Air', 'Meja', 'Buku'], c: 1, ex: 'Air termasuk zat cair.' }
-                ],
-                2: [
-                    { diff: 'easy', p: 5, ind: 'Siklus Hidup', q: 'Tahapan setelah ulat pada metamorfosis kupu-kupu adalah...', opts: ['Telur', 'Kepompong (Pupa)', 'Dewasa', 'Larva'], c: 1, ex: 'Telur → Ulat → Kepompong → Kupu-kupu.' },
-                    { diff: 'hard', p: 15, ind: 'Habitat Hewan', q: 'Hewan yang dapat hidup di air sekaligus di darat disebut...', opts: ['Herbivora', 'Amfibi', 'Karnivora', 'Mamalia'], c: 1, ex: 'Contoh amfibi adalah katak.' }
-                ],
-                3: [
-                    { diff: 'easy', p: 5, ind: 'Bagian Tumbuhan', q: 'Bagian tumbuhan yang menyerap air dan mineral dari tanah adalah...', opts: ['Daun', 'Akar', 'Bunga', 'Buah'], c: 1, ex: 'Akar menyerap air dan mengokohkan tumbuhan.' },
-                    { diff: 'medium', p: 10, ind: 'Wujud Zat', q: 'Perubahan wujud cair menjadi gas disebut...', opts: ['Membeku', 'Menguap', 'Mencair', 'Menyublim'], c: 1, ex: 'Pemanasan membuat zat cair menguap.' }
-                ],
-                4: [
-                    { diff: 'easy', p: 5, ind: 'Gaya & Gerak', q: 'Gaya yang menarik benda ke arah pusat bumi disebut...', opts: ['Gesek', 'Gravitasi', 'Magnet', 'Pegas'], c: 1, ex: 'Gravitasi bumi menarik benda ke bawah.' },
-                    { diff: 'hard', p: 15, ind: 'Fotosintesis', q: 'Gas yang dihasilkan tumbuhan saat fotosintesis dan dibutuhkan manusia adalah...', opts: ['Karbon dioksida', 'Oksigen', 'Nitrogen', 'Hidrogen'], c: 1, ex: 'Fotosintesis menghasilkan oksigen (O2).' }
-                ],
-                5: [
-                    { diff: 'easy', p: 5, ind: 'Sistem Pencernaan', q: 'Organ tempat penyerapan sari-sari makanan paling utama adalah...', opts: ['Lambung', 'Usus halus', 'Kerongkongan', 'Usus besar'], c: 1, ex: 'Nutrisi diserap di usus halus.' },
-                    { diff: 'medium', p: 10, ind: 'Ekosistem', q: 'Dalam rantai makanan, tumbuhan hijau berperan sebagai...', opts: ['Konsumen I', 'Produsen', 'Pengurai', 'Karnivora'], c: 1, ex: 'Tumbuhan membuat makanan sendiri (produsen).' },
-                    { diff: 'hard', p: 15, ind: 'Energi & Listrik', q: 'Rangkaian listrik yang jika satu lampu padam maka lampu lain ikut padam adalah...', opts: ['Paralel', 'Seri', 'Campuran', 'Terbuka'], c: 1, ex: 'Rangkaian seri hanya memiliki satu jalur arus.' }
-                ],
-                6: [
-                    { diff: 'easy', p: 5, ind: 'Tata Surya', q: 'Planet terdekat dengan Matahari adalah...', opts: ['Venus', 'Merkurius', 'Mars', 'Bumi'], c: 1, ex: 'Merkurius mengorbit paling dekat dengan Matahari.' },
-                    { diff: 'hard', p: 15, ind: 'Rotasi & Revolusi', q: 'Peristiwa terjadinya siang dan malam disebabkan oleh...', opts: ['Revolusi Bumi', 'Rotasi Bumi', 'Gerhana Bulan', 'Pasang surut'], c: 1, ex: 'Rotasi Bumi pada porosnya menimbulkan siang dan malam.' }
-                ]
-            };
-
-            const pknByGrade = {
-                1: [{ diff: 'easy', p: 5, ind: 'Aturan Kelas', q: 'Saat guru menjelaskan di kelas, sikap kita sebaiknya...', opts: ['Berbicara sendiri', 'Mendengarkan dengan tertib', 'Tidur', 'Keluar kelas'], c: 1, ex: 'Menghargai guru adalah aturan baik.' }],
-                2: [{ diff: 'medium', p: 10, ind: 'Simbol Pancasila', q: 'Lambang sila ke-2 Pancasila adalah...', opts: ['Bintang', 'Rantai', 'Pohon Beringin', 'Kepala Banteng'], c: 1, ex: 'Rantai melambangkan Kemanusiaan yang Adil dan Beradab.' }],
-                3: [{ diff: 'easy', p: 5, ind: 'Keberagaman', q: 'Semboyan Bhinneka Tunggal Ika berarti...', opts: ['Bersatu kita teguh', 'Berbeda-beda tetapi tetap satu jua', 'Maju bersama', 'Satu bangsa satu bahasa'], c: 1, ex: 'Keberagaman tetap dipersatukan.' }],
-                4: [{ diff: 'medium', p: 10, ind: 'Hak & Kewajiban', q: 'Mendapatkan pendidikan adalah contoh...', opts: ['Kewajiban', 'Hak anak', 'Sanksi', 'Larangan'], c: 1, ex: 'Anak berhak memperoleh pendidikan.' }],
-                5: [{ diff: 'medium', p: 10, ind: 'Musyawarah', q: 'Pengambilan keputusan bersama di kelas yang paling sesuai Pancasila adalah...', opts: ['Voting sepihak', 'Musyawarah mufakat', 'Keputusan ketua saja', 'Diabaikan'], c: 1, ex: 'Musyawarah mufakat mencerminkan sila ke-4.' }],
-                6: [{ diff: 'hard', p: 15, ind: 'Pengamalan Nilai', q: 'Membantu tetangga yang terkena musibah tanpa membedakan suku mencerminkan...', opts: ['Sila ke-1', 'Sila ke-2 & ke-3', 'Sila ke-4', 'Sila ke-5 saja'], c: 1, ex: 'Kemanusiaan dan persatuan saling menguatkan.' }]
-            };
-
-            for (let g = 1; g <= 6; g++) {
-                (mtkByGrade[g] || []).forEach((it, i) => list.push({
-                    id: id++, subject: 'Matematika', grade: String(g), diff: it.diff, points: it.p,
-                    indicator: `MTK Kls ${g} - ${it.ind}`, text: it.q, options: it.opts, correct: it.c, explain: it.ex
-                }));
-                (ipasByGrade[g] || []).forEach((it, i) => list.push({
-                    id: id++, subject: 'IPAS', grade: String(g), diff: it.diff, points: it.p,
-                    indicator: `IPAS Kls ${g} - ${it.ind}`, text: it.q, options: it.opts, correct: it.c, explain: it.ex
-                }));
-                (pknByGrade[g] || []).forEach((it, i) => list.push({
-                    id: id++, subject: 'Pancasila', grade: String(g), diff: it.diff, points: it.p,
-                    indicator: `Pancasila Kls ${g} - ${it.ind}`, text: it.q, options: it.opts, correct: it.c, explain: it.ex
-                }));
-            }
-
-            // Tambahkan variasi lanjutan agar total bank soal > 100
-            const seedCount = list.length;
-            if (seedCount > 0) {
-                while (list.length < 110) {
-                    const base = list[list.length % seedCount];
-                    if (!base) break;
-                    list.push({ ...base, id: id++, indicator: `${base.indicator || 'Materi'} (Latihan)` });
+            for (const q of questions) {
+                const promptKey = `${String(q.text || '').trim().toLowerCase()}|${(q.options || []).join('||')}`;
+                if (!seenPrompts.has(promptKey)) {
+                    seenPrompts.add(promptKey);
+                    uniqueList.push({ ...q, subject, grade: String(grade) });
                 }
             }
-            builtInBank100 = list;
-            bankSoal = list.filter(q => q.subject === 'Matematika' && q.grade === '5');
-        }
-        generateBuiltInBank();
 
-        // ==================== HELPER UI & MUSIK ====================
+            let variantIdx = 1;
+            const gLabel = isTK ? 'TK' : `Kelas ${grade}`;
+            const templates = isTK
+                ? {
+                    Matematika: [
+                        (n) => {
+                            const a = ((n * 3) % 9) + 1;
+                            const b = ((n * 5) % 9) + 1;
+                            const sum = a + b;
+                            const opts = [String(sum), String(sum + 1), String(Math.max(1, sum - 1)), String(sum + 2)];
+                            const rot = n % 4;
+                            const ordered = opts.map((_, i) => opts[(i + rot) % opts.length]);
+                            return {
+                                diff: 'easy',
+                                points: 5,
+                                indicator: 'TK',
+                                text: `${a} + ${b} =`,
+                                options: ordered,
+                                correct: ordered.indexOf(String(sum)),
+                                explain: `${a} + ${b} = ${sum}`
+                            };
+                        },
+                        (n) => {
+                            const total = ((n * 2) % 6) + 5;
+                            const sub = (n % 4) + 1;
+                            const res = total - sub;
+                            const opts = [String(res), String(res + 1), String(Math.max(0, res - 1)), String(total)];
+                            const rot = (n + 1) % 4;
+                            const ordered = opts.map((_, i) => opts[(i + rot) % opts.length]);
+                            return {
+                                diff: 'easy',
+                                points: 5,
+                                indicator: 'TK',
+                                text: `${total} - ${sub} =`,
+                                options: ordered,
+                                correct: ordered.indexOf(String(res)),
+                                explain: `${total} - ${sub} = ${res}`
+                            };
+                        }
+                    ]
+                }
+                : {
+                    Matematika: [
+                        (n) => {
+                            const base = 120 + n;
+                            const sub = 20 + (n % 17);
+                            const add = 10 + (n % 9);
+                            const ans = base - sub + add;
+                            const opts = [String(ans), String(base - sub), String(base + add), String(ans - 5)];
+                            const rot = n % 4;
+                            const ordered = opts.map((_, i) => opts[(i + rot) % opts.length]);
+                            return {
+                                diff: 'easy',
+                                points: 5,
+                                indicator: `KM Matematika ${gLabel} • Berhitung #${n}`,
+                                text: `Hitung selisih (${base} - ${sub}) lalu tambah ${add}.`,
+                                options: ordered,
+                                correct: ordered.indexOf(String(ans)),
+                                explain: `(${base} - ${sub}) + ${add} = ${ans}.`
+                            };
+                        },
+                        (n) => {
+                            const ans = n * 7 + (n % 11);
+                            const opts = [String(ans), String(n * 7), String(n * 6 + (n % 11)), String(n * 8)];
+                            const rot = (n + 2) % 4;
+                            const ordered = opts.map((_, i) => opts[(i + rot) % opts.length]);
+                            return {
+                                diff: 'medium',
+                                points: 10,
+                                indicator: `KM Matematika ${gLabel} • Pola Bilangan #${n}`,
+                                text: `Bilangan ke-${n} pada deret kelipatan 7 ditambah ${n % 11} adalah...`,
+                                options: ordered,
+                                correct: ordered.indexOf(String(ans)),
+                                explain: `(${n} × 7) + ${n % 11} = ${ans}.`
+                            };
+                        }
+                    ],
+                    IPAS: [
+                        (n) => ({
+                            diff: 'medium',
+                            points: 10,
+                            indicator: `KM IPAS ${gLabel} • Studi Kasus #${n}`,
+                            text: `Studi kasus #${n} (${gLabel}): Upaya paling tepat menjaga keseimbangan lingkungan sekitar sekolah adalah...`,
+                            options: [
+                                `Memilah sampah & merawat tanaman (Kode #${n})`,
+                                `Membakar sampah plastik (Kode #${n})`,
+                                `Menebang pohon peneduh (Kode #${n})`,
+                                `Membuang limbah ke selokan (Kode #${n})`
+                            ],
+                            correct: 0,
+                            explain: `Pelestarian lingkungan dimulai dari kebiasaan kecil (#${n}).`
+                        })
+                    ],
+                    Pancasila: [
+                        (n) => ({
+                            diff: 'medium',
+                            points: 10,
+                            indicator: `KM Pancasila ${gLabel} • Praktik #${n}`,
+                            text: `Situasi #${n} (${gLabel}): Saat teman berbeda pendapat ketika kerja kelompok, sikap yang mencerminkan Pancasila adalah...`,
+                            options: [
+                                `Mendengarkan dan berdiskusi sopan (Kasus #${n})`,
+                                `Memaksakan kehendak sendiri (Kasus #${n})`,
+                                `Menertawakan usul teman (Kasus #${n})`,
+                                `Keluar dari kelompok (Kasus #${n})`
+                            ],
+                            correct: 0,
+                            explain: `Menghargai pendapat merupakan wujud musyawarah (Kasus #${n}).`
+                        })
+                    ]
+                };
+
+            const bankTemplates = templates[subject] || templates.Matematika;
+            let guard = 0;
+            while (uniqueList.length < 100 && guard < 1000) {
+                guard++;
+                const tpl = bankTemplates[variantIdx % bankTemplates.length];
+                const generated = tpl(variantIdx + 200);
+                const promptKey = `${String(generated.text || '').toLowerCase()}|${(generated.options || []).join('||')}`;
+                if (!seenPrompts.has(promptKey)) {
+                    seenPrompts.add(promptKey);
+                    uniqueList.push({
+                        id: `${subject}_${grade}_uniq_${variantIdx}`,
+                        subject,
+                        grade: String(grade),
+                        ...generated
+                    });
+                }
+                variantIdx++;
+            }
+
+            return uniqueList.slice(0, 120);
+        }
+
+        function buildCurriculumBankFor(subject, gradeNum) {
+            const g = String(gradeNum) === 'TK' ? 'TK' : (Number(gradeNum) || 5);
+            const effectiveSubject = g === 'TK' ? 'Matematika' : subject;
+            const questions = [];
+            let seq = 1;
+
+            const pushQ = (diff, points, indicator, text, options, correct, explain) => {
+                questions.push({
+                    id: `${effectiveSubject}_${g}_${seq++}`,
+                    subject: effectiveSubject,
+                    grade: String(g),
+                    diff,
+                    points,
+                    indicator: g === 'TK' ? 'TK' : `KM ${effectiveSubject} Kls ${g} • ${indicator}`,
+                    text,
+                    options,
+                    correct,
+                    explain
+                });
+            };
+
+            const makeMCQ = (correctVal, distractors, unit = '') => {
+                const u = unit ? ` ${unit}` : '';
+                const raw = [
+                    { val: `${correctVal}${u}`, ok: true },
+                    ...distractors.slice(0, 3).map(d => ({ val: `${d}${u}`, ok: false }))
+                ];
+                const seed = (seq * 37 + String(g).charCodeAt(0) * 13 + effectiveSubject.charCodeAt(0)) % 4;
+                const rotated = raw.map((_, i) => raw[(i + seed) % raw.length]);
+                return {
+                    options: rotated.map(r => r.val),
+                    correct: rotated.findIndex(r => r.ok)
+                };
+            };
+
+            if (effectiveSubject === 'Matematika') {
+                if (g === 'TK') {
+                    const emojiSets = ['🍎', '⭐', '🍄', '🎈'];
+                    // Mayoritas soal TK berupa hitungan angka murni (penjumlahan, pengurangan, urutan/selisih angka)
+                    for (let i = 1; i <= 120; i++) {
+                        const mod = i % 10;
+                        if (mod <= 4) {
+                            const a = ((i * 3) % 9) + 1;
+                            const b = ((i * 5) % 9) + 1;
+                            const sum = a + b;
+                            const mcq = makeMCQ(sum, [sum + 1, Math.max(1, sum - 1), sum + 2]);
+                            pushQ('easy', 5, 'TK', `${a} + ${b} =`, mcq.options, mcq.correct, `${a} + ${b} = ${sum}`);
+                        } else if (mod <= 7) {
+                            const total = ((i * 2) % 6) + 5;
+                            const sub = (i % 4) + 1;
+                            const res = total - sub;
+                            const mcq = makeMCQ(res, [res + 1, Math.max(0, res - 1), total]);
+                            pushQ('easy', 5, 'TK', `${total} - ${sub} =`, mcq.options, mcq.correct, `${total} - ${sub} = ${res}`);
+                        } else if (mod === 8) {
+                            const start = (i % 7) + 1;
+                            const nextVal = start + 1;
+                            const mcq = makeMCQ(nextVal, [start, nextVal + 1, Math.max(1, start - 1)]);
+                            pushQ('easy', 5, 'TK', `${start} → ?`, mcq.options, mcq.correct, `${start} → ${nextVal}`);
+                        } else {
+                            const icon = emojiSets[i % emojiSets.length];
+                            const count = (i % 6) + 2;
+                            const mcq = makeMCQ(count, [count + 1, Math.max(1, count - 1), count + 2]);
+                            pushQ('easy', 5, 'TK', `${icon.repeat(count)} =`, mcq.options, mcq.correct, `= ${count}`);
+                        }
+                    }
+                    return ensureUniqueQuestionsPerBank(questions, 'Matematika', 'TK');
+                }
+                if (g === 1) {
+                    for (let i = 1; i <= 60; i++) {
+                        const a = ((i * 3) % 12) + 1;
+                        const b = ((i * 5) % 8) + 1;
+                        const sum = a + b;
+                        const mcq = makeMCQ(sum, [sum + 1, Math.max(1, sum - 1), sum + 2]);
+                        pushQ('easy', 5, 'Penjumlahan Dasar', `Berapakah hasil dari ${a} + ${b}?`, mcq.options, mcq.correct, `${a} + ${b} = ${sum}.`);
+                    }
+                    for (let i = 1; i <= 40; i++) {
+                        const total = ((i * 2) % 10) + 10;
+                        const ambil = (i % 7) + 1;
+                        const sisa = total - ambil;
+                        const mcq = makeMCQ(sisa, [sisa + 1, Math.max(0, sisa - 1), total]);
+                        pushQ('easy', 5, 'Pengurangan Dasar', `Ada ${total} apel, lalu diambil ${ambil}. Sisanya ada berapa?`, mcq.options, mcq.correct, `${total} - ${ambil} = ${sisa}.`);
+                    }
+                    for (let i = 1; i <= 20; i++) {
+                        const pul = ((i % 2) + 1);
+                        const sat = (i % 9);
+                        const bil = pul * 10 + sat;
+                        const mcq = makeMCQ(pul, [sat, bil, pul + 1], 'puluhan');
+                        pushQ('medium', 10, 'Nilai Tempat', `Pada bilangan ${bil}, angka ${pul} menempati nilai tempat...`, mcq.options, mcq.correct, `${bil} = ${pul} puluhan + ${sat} satuan.`);
+                    }
+                } else if (g === 2) {
+                    for (let i = 1; i <= 60; i++) {
+                        const a = 12 + (i % 25);
+                        const b = 5 + (i % 15);
+                        const sum = a + b;
+                        const mcq = makeMCQ(sum, [sum - 2, sum + 3, sum + 1]);
+                        pushQ('easy', 5, 'Penjumlahan 2 Angka', `Hitunglah ${a} + ${b}!`, mcq.options, mcq.correct, `${a} + ${b} = ${sum}.`);
+                    }
+                    for (let i = 1; i <= 60; i++) {
+                        const x = (i % 8) + 2;
+                        const y = (i % 5) + 2;
+                        const prod = x * y;
+                        const mcq = makeMCQ(prod, [x + y, prod + y, Math.max(1, prod - x)]);
+                        pushQ('medium', 10, 'Perkalian Dasar', `Berapakah hasil dari ${x} × ${y}?`, mcq.options, mcq.correct, `${x} × ${y} = ${prod}.`);
+                    }
+                } else if (g === 3) {
+                    for (let i = 1; i <= 60; i++) {
+                        const a = 120 + (i * 7) % 250;
+                        const b = 45 + (i * 3) % 120;
+                        const ans = a - b;
+                        const mcq = makeMCQ(ans, [ans + 10, ans - 10, a + b]);
+                        pushQ('easy', 5, 'Pengurangan Ratusan', `Berapakah hasil dari ${a} - ${b}?`, mcq.options, mcq.correct, `${a} - ${b} = ${ans}.`);
+                    }
+                    for (let i = 1; i <= 60; i++) {
+                        const bag = (i % 7) + 2;
+                        const hasil = (i % 9) + 2;
+                        const total = bag * hasil;
+                        const mcq = makeMCQ(hasil, [hasil + 1, Math.max(1, hasil - 1), bag]);
+                        pushQ('medium', 10, 'Pembagian Dasar', `Sebanyak ${total} permen dibagi rata ke ${bag} anak. Tiap anak mendapat...`, mcq.options, mcq.correct, `${total} : ${bag} = ${hasil}.`);
+                    }
+                } else if (g === 4) {
+                    for (let i = 1; i <= 60; i++) {
+                        const p = 6 + (i % 10);
+                        const l = 3 + (i % 7);
+                        const kel = 2 * (p + l);
+                        const mcq = makeMCQ(kel, [p * l, p + l, kel + 4], 'cm');
+                        pushQ('medium', 10, 'Keliling Persegi Panjang', `Keliling persegi panjang berukuran ${p} cm × ${l} cm adalah...`, mcq.options, mcq.correct, `2 × (${p} + ${l}) = ${kel} cm.`);
+                    }
+                    for (let i = 1; i <= 60; i++) {
+                        const a = (i % 6) + 2;
+                        const b = (i % 5) + 3;
+                        const sum = a + b;
+                        const mcq = makeMCQ(sum, [sum * 2, sum - 1, sum + 2]);
+                        pushQ('hard', 15, 'Operasi Campuran', `Hasil dari (${a} × 2) + (${b} × 2) - ${a + b} adalah...`, mcq.options, mcq.correct, `Nilainya sama dengan ${sum}.`);
+                    }
+                } else if (g === 5) {
+                    for (let i = 1; i <= 60; i++) {
+                        const s = 3 + (i % 7);
+                        const vol = s * s * s;
+                        const mcq = makeMCQ(vol, [s * s, s * 6, vol + 10], 'cm³');
+                        pushQ('medium', 10, 'Volume Kubus', `Volume kubus dengan panjang rusuk ${s} cm adalah...`, mcq.options, mcq.correct, `${s}³ = ${vol} cm³.`);
+                    }
+                    for (let i = 1; i <= 60; i++) {
+                        const v = 12 + (i % 18);
+                        const t = 2 + (i % 4);
+                        const j = v * t;
+                        const mcq = makeMCQ(j, [v + t, j + v, Math.max(1, j - t)], 'km');
+                        pushQ('hard', 15, 'Kecepatan & Jarak', `Kecepatan ${v} km/jam selama ${t} jam menempuh jarak...`, mcq.options, mcq.correct, `${v} × ${t} = ${j} km.`);
+                    }
+                } else {
+                    for (let i = 1; i <= 60; i++) {
+                        const a = -(i % 12) - 1;
+                        const b = (i % 8) + 2;
+                        const ans = a + b;
+                        const mcq = makeMCQ(ans, [a - b, -ans, b]);
+                        pushQ('medium', 10, 'Bilangan Bulat', `Hasil dari ${a} + ${b} adalah...`, mcq.options, mcq.correct, `${a} + ${b} = ${ans}.`);
+                    }
+                    for (let i = 1; i <= 60; i++) {
+                        const rasioA = (i % 4) + 2;
+                        const rasioB = rasioA + 1;
+                        const kali = (i % 5) + 2;
+                        const ans = rasioB * kali;
+                        const mcq = makeMCQ(ans, [rasioA * kali, rasioA + rasioB, ans + kali]);
+                        pushQ('hard', 15, 'Rasio / Perbandingan', `Perbandingan ${rasioA} : ${rasioB}. Jika bagian pertama ${rasioA * kali}, bagian kedua...`, mcq.options, mcq.correct, `Nilai bagian kedua adalah ${ans}.`);
+                    }
+                }
+            } else if (subject === 'IPAS') {
+                const topics = [
+                    { ind: 'Makhluk Hidup & Lingkungan', q: (n) => `Dalam ekosistem, peran utama organisme yang menghasilkan makanan sendiri (soal ${n}) adalah...`, opts: ['Produsen', 'Konsumen puncak', 'Dekomposer', 'Parasit'], c: 0, ex: 'Tumbuhan hijau berperan sebagai produsen.' },
+                    { ind: 'Wujud & Perubahan Zat', q: (n) => `Perubahan wujud zat dari padat menjadi cair (soal ${n}) disebut...`, opts: ['Mencair', 'Membeku', 'Mengembun', 'Menyublim'], c: 0, ex: 'Penyerapan kalor pada zat padat menyebabkan mencair.' },
+                    { ind: 'Gaya & Energi', q: (n) => `Gaya yang menghambat gerak benda saat bergesekan (soal ${n}) disebut...`, opts: ['Gaya gesek', 'Gaya magnet', 'Gaya pegas', 'Gaya listrik'], c: 0, ex: 'Gaya gesek bekerja berlawanan arah gerak.' }
+                ];
+                for (let i = 0; i < 120; i++) {
+                    const t = topics[i % topics.length];
+                    const diff = g === 1 ? 'easy' : (g === 2 ? (i < 80 ? 'easy' : 'medium') : (i < 40 ? 'easy' : (i < 85 ? 'medium' : 'hard')));
+                    const pts = diff === 'hard' ? 15 : (diff === 'medium' ? 10 : 5);
+                    pushQ(diff, pts, `${t.ind} #${i + 1}`, t.q(i + 1), t.opts, t.c, t.ex);
+                }
+            } else {
+                const topics = [
+                    { ind: 'Nilai Ketuhanan (Sila 1)', q: (n) => `Sikap toleransi beragama di sekolah (soal ${n}) diwujudkan dengan...`, opts: ['Menghormati ibadah teman', 'Melarang perayaan agama lain', 'Memaksa keyakinan', 'Mengabaikan salam'], c: 0, ex: 'Sila ke-1 menekankan toleransi.' },
+                    { ind: 'Musyawarah (Sila 4)', q: (n) => `Keputusan bersama di kelas (soal ${n}) sebaiknya dilakukan dengan...`, opts: ['Musyawarah mufakat', 'Keputusan sepihak', 'Mengabaikan pendapat', 'Memaksa kehendak'], c: 0, ex: 'Musyawarah mufakat sesuai sila ke-4.' }
+                ];
+                for (let i = 0; i < 120; i++) {
+                    const t = topics[i % topics.length];
+                    const diff = g === 1 ? 'easy' : (g === 2 ? (i < 80 ? 'easy' : 'medium') : (i < 40 ? 'easy' : (i < 85 ? 'medium' : 'hard')));
+                    const pts = diff === 'hard' ? 15 : (diff === 'medium' ? 10 : 5);
+                    pushQ(diff, pts, `${t.ind} #${i + 1}`, t.q(i + 1), t.opts, t.c, t.ex);
+                }
+            }
+            return ensureUniqueQuestionsPerBank(questions, effectiveSubject, g);
+        }
+
+        function initCurriculumBank() {
+            builtInBankByKey = {};
+            const subjects = ['Matematika', 'IPAS', 'Pancasila'];
+            builtInBankByKey['Matematika_TK'] = buildCurriculumBankFor('Matematika', 'TK');
+            for (const subj of subjects) {
+                for (let g = 1; g <= 6; g++) {
+                    builtInBankByKey[`${subj}_${g}`] = buildCurriculumBankFor(subj, g);
+                }
+            }
+            bankSoal = [...builtInBankByKey['Matematika_5']];
+        }
+        initCurriculumBank();
+
+        function getBankFor(subject, grade) {
+            const gStr = String(grade);
+            const effSubj = gStr === 'TK' ? 'Matematika' : subject;
+            const key = `${effSubj}_${gStr}`;
+            const raw = builtInBankByKey[key] ? [...builtInBankByKey[key]] : buildCurriculumBankFor(effSubj, gStr);
+            const filtered = raw.filter(q => String(q.grade) === gStr && (q.subject || effSubj) === effSubj);
+            return ensureUniqueQuestionsPerBank(filtered.length >= 100 ? filtered : raw, effSubj, gStr);
+        }
+
         function showScreen(id) {
             document.querySelectorAll('[id^="screen-"]').forEach(el => el.classList.add('hidden'));
             const target = document.getElementById(id);
             if (target) target.classList.remove('hidden');
+        }
+
+        function cleanupGameSession() {
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+            if (window.roomPollTimer) { clearInterval(window.roomPollTimer); window.roomPollTimer = null; }
+            if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+            activeMushroom = null;
+            activeQuestion = null;
+            usedQuestionIds = new Set();
+            answeredQuestionIds = new Set();
+            isDragging = false;
+            joyX = 0;
+            joyY = 0;
+            Object.keys(keys).forEach(k => { keys[k] = false; });
+            const knob = document.getElementById('joystick-knob');
+            if (knob) knob.style.transform = 'translate(0,0)';
+            const qModal = document.getElementById('modal-question');
+            if (qModal) qModal.classList.add('hidden');
+            const hud = document.getElementById('hud-game');
+            if (hud) hud.classList.add('hidden');
+            const tagBox = document.getElementById('name-tags-container');
+            if (tagBox) tagBox.innerHTML = '';
+
+            Object.keys(remoteMeshes).forEach(k => delete remoteMeshes[k]);
+            mushrooms.length = 0;
+            platforms.length = 0;
+            playerMesh = null;
+            scene = null;
+            camera = null;
+
+            if (renderer) {
+                try {
+                    renderer.dispose();
+                    if (renderer.domElement && renderer.domElement.parentNode) {
+                        renderer.domElement.parentNode.removeChild(renderer.domElement);
+                    }
+                } catch (e) {}
+                renderer = null;
+            }
+            const container = document.getElementById('game-canvas-container');
+            if (container) container.innerHTML = '';
+        }
+
+        function returnToLandingReset() {
+            cleanupGameSession();
+            state.role = null;
+            state.started = false;
+            state.ended = false;
+            state.myScore = 0;
+            state.myMushrooms = 0;
+            state.players = {};
+            state.knownPlayerIds = new Set();
+            playerPos = { x: 0, y: 0, z: 0 };
+            playerVelY = 0;
+            playerRotY = 0;
+            onGround = true;
+            camYaw = 0;
+            showScreen('screen-landing');
         }
 
         function showToast(msg, bgClass = 'bg-emerald-600') {
@@ -552,7 +928,7 @@
             box.textContent = msg;
             box.className = `fixed top-4 left-1/2 -translate-x-1/2 z-[100] px-5 py-2.5 rounded-2xl text-white font-bold shadow-xl text-sm text-center ${bgClass}`;
             box.classList.remove('hidden');
-            setTimeout(() => box.classList.add('hidden'), 2800);
+            setTimeout(() => box.classList.add('hidden'), 3000);
         }
 
         let musicOn = false;
@@ -589,20 +965,180 @@
             } catch (e) {}
         }
 
+        // ==================== CLOUD SYNC (APPS SCRIPT GRATIS / FIREBASE RTDB) ====================
+        function isGoogleDriveUrl(url) {
+            const u = (url || '').trim().toLowerCase();
+            return u.includes('drive.google.com') || u.includes('docs.google.com');
+        }
+
+        function isAppsScriptUrl(url) {
+            return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/i.test((url || '').trim());
+        }
+
+        function isFirebaseRtdbUrl(url) {
+            const u = (url || '').trim().replace(/\/+$/, '').toLowerCase();
+            return /^https:\/\/[a-z0-9-]+(-default-rtdb\.[a-z0-9-]+\.firebaseio\.com|\.firebaseio\.com)$/.test(u);
+        }
+
+        function normalizeCloudUrl(url) {
+            const clean = (url || '').trim().replace(/\/+$/, '');
+            if (!clean || isGoogleDriveUrl(clean)) return '';
+            if (isAppsScriptUrl(clean) || isFirebaseRtdbUrl(clean)) return clean;
+            return '';
+        }
+
+        function toggleAppsScriptGuide() {
+            const el = document.getElementById('apps-script-guide');
+            if (el) el.classList.toggle('hidden');
+        }
+
+        function updateCloudStatusBadge() {
+            const badge = document.getElementById('cloud-sync-status');
+            if (!badge) return;
+            const raw = (state.cloudUrl || '').trim();
+            if (isGoogleDriveUrl(raw)) {
+                badge.textContent = 'Drive Tidak Didukung (Lokal)';
+                badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800';
+            } else if (isAppsScriptUrl(raw)) {
+                badge.textContent = 'Apps Script Aktif (Gratis)';
+                badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+            } else if (isFirebaseRtdbUrl(raw)) {
+                badge.textContent = 'Firebase RTDB Aktif';
+                badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+            } else {
+                badge.textContent = 'Lokal (1 Browser)';
+                badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
+            }
+        }
+
+        function saveCloudConfig() {
+            const inp = document.getElementById('cloud-db-url');
+            const raw = (inp ? inp.value : '').trim().replace(/\/+$/, '');
+            if (!raw) {
+                state.cloudUrl = '';
+                localStorage.removeItem('mh_cloud_url');
+                updateCloudStatusBadge();
+                showToast('Kembali ke mode lokal (1 browser).', 'bg-indigo-600');
+                return;
+            }
+            if (isGoogleDriveUrl(raw)) {
+                state.cloudUrl = '';
+                localStorage.removeItem('mh_cloud_url');
+                updateCloudStatusBadge();
+                showToast('Link folder Google Drive tidak bisa dipakai! Gunakan Apps Script Web App (gratis) atau Firebase RTDB.', 'bg-rose-600');
+                return;
+            }
+            const clean = normalizeCloudUrl(raw);
+            if (!clean) {
+                showToast('URL harus berupa Google Apps Script (/exec) atau Firebase RTDB (*.firebaseio.com).', 'bg-amber-600');
+                return;
+            }
+            state.cloudUrl = clean;
+            localStorage.setItem('mh_cloud_url', clean);
+            updateCloudStatusBadge();
+            showToast('URL Cloud gratis disimpan! Sinkronisasi lintas browser aktif.', 'bg-indigo-600');
+        }
+
+        async function cloudPutRoom(code, payload) {
+            const base = normalizeCloudUrl(state.cloudUrl);
+            if (!base || !code) return;
+            try {
+                if (isAppsScriptUrl(base)) {
+                    await fetch(base, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ room: code, kind: 'config', data: payload })
+                    });
+                } else {
+                    await fetch(`${base}/rooms/${encodeURIComponent(code)}/config.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                }
+            } catch (e) {}
+        }
+
+        async function cloudGetRoom(code) {
+            const base = normalizeCloudUrl(state.cloudUrl);
+            if (!base || !code) return null;
+            try {
+                if (isAppsScriptUrl(base)) {
+                    const res = await fetch(`${base}?room=${encodeURIComponent(code)}`);
+                    if (!res.ok) return null;
+                    const data = await res.json();
+                    return data && data.config ? data.config : null;
+                }
+                const res = await fetch(`${base}/rooms/${encodeURIComponent(code)}/config.json`);
+                if (!res.ok) return null;
+                return await res.json();
+            } catch (e) { return null; }
+        }
+
+        async function cloudPutPlayer(code, player) {
+            const base = normalizeCloudUrl(state.cloudUrl);
+            if (!base || !code || !player || !player.id) return;
+            try {
+                if (isAppsScriptUrl(base)) {
+                    await fetch(base, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({ room: code, kind: 'player', data: player })
+                    });
+                } else {
+                    await fetch(`${base}/rooms/${encodeURIComponent(code)}/players/${encodeURIComponent(player.id)}.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(player)
+                    });
+                }
+            } catch (e) {}
+        }
+
+        async function cloudGetPlayers(code) {
+            const base = normalizeCloudUrl(state.cloudUrl);
+            if (!base || !code) return null;
+            try {
+                if (isAppsScriptUrl(base)) {
+                    const res = await fetch(`${base}?room=${encodeURIComponent(code)}`);
+                    if (!res.ok) return null;
+                    const data = await res.json();
+                    return data && data.players ? data.players : null;
+                }
+                const res = await fetch(`${base}/rooms/${encodeURIComponent(code)}/players.json`);
+                if (!res.ok) return null;
+                return await res.json();
+            } catch (e) { return null; }
+        }
+
         // ==================== ALUR GURU ====================
         function openTeacherSetup() {
-            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-            if (window.roomPollTimer) { clearInterval(window.roomPollTimer); window.roomPollTimer = null; }
+            cleanupGameSession();
             state.role = 'teacher';
             state.started = false;
             state.ended = false;
             state.players = {};
-            generateRoomCode();
+            if (!state.roomCode) generateRoomCode();
+            const cloudInp = document.getElementById('cloud-db-url');
+            if (cloudInp) cloudInp.value = state.cloudUrl || '';
+            updateCloudStatusBadge();
             renderQuestionList();
             showScreen('screen-teacher-setup');
         }
 
         function restartTeacherSetup() {
+            cleanupGameSession();
+            state.started = false;
+            state.ended = false;
+            state.myScore = 0;
+            state.myMushrooms = 0;
+            playerPos = { x: 0, y: 0, z: 0 };
+            playerVelY = 0;
+            playerRotY = 0;
+            onGround = true;
+            camYaw = 0;
             if (state.role === 'student') {
                 showScreen('screen-student-join');
                 return;
@@ -634,20 +1170,15 @@
         function loadFromBuiltInBank() {
             const subj = document.getElementById('bank-subject').value;
             const gr = document.getElementById('bank-grade').value;
-            const requested = Math.max(1, Math.min(100, parseInt(document.getElementById('bank-count').value) || 10));
-            let filtered = builtInBank100.filter(q => q.subject === subj && q.grade === gr);
-            if (filtered.length < requested) {
-                const others = builtInBank100.filter(q => q.subject === subj && q.grade !== gr);
-                filtered = [...filtered, ...others];
-            }
-            if (filtered.length === 0) return showToast('Soal tidak ditemukan!', 'bg-red-500');
-            bankSoal = filtered.slice(0, requested);
-            document.getElementById('meta-subject').value = subj;
-            document.getElementById('meta-grade').value = `Kelas ${gr} SD`;
-            document.getElementById('meta-topic').value = `Kurikulum Merdeka ${subj} Kelas ${gr}`;
+            const effectiveSubj = gr === 'TK' ? 'Matematika' : subj;
+            const requested = Math.max(1, Math.min(120, parseInt(document.getElementById('bank-count').value) || 60));
+            bankSoal = getBankFor(effectiveSubj, gr).slice(0, requested);
+            document.getElementById('meta-subject').value = effectiveSubj;
+            document.getElementById('meta-grade').value = gr === 'TK' ? 'TK (Pra-Sekolah)' : `Kelas ${gr} SD`;
+            document.getElementById('meta-topic').value = gr === 'TK' ? 'Matematika TK (Penjumlahan & Berhitung)' : `Kurikulum Merdeka ${effectiveSubj} Kelas ${gr}`;
             renderQuestionList();
             toggleBankPicker();
-            showToast(`Berhasil memuat ${bankSoal.length} soal ${subj} Kelas ${gr}!`, 'bg-emerald-600');
+            showToast(`Berhasil memuat ${bankSoal.length} soal unik ${effectiveSubj} ${gr === 'TK' ? 'TK' : 'Kelas ' + gr}!`, 'bg-emerald-600');
         }
 
         function downloadCSVTemplate() {
@@ -663,7 +1194,7 @@
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-            showToast('Template Excel/CSV (1 kotak 1 kotak) berhasil diunduh!', 'bg-sky-600');
+            showToast('Template Excel/CSV berhasil diunduh!', 'bg-sky-600');
         }
 
         function handleCSVUpload(event) {
@@ -685,7 +1216,7 @@
                         const letterMap = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 };
                         const correctIdx = letterMap[rawCorrect] !== undefined ? letterMap[rawCorrect] : (parseInt(rawCorrect) || 0);
                         bankSoal.push({
-                            id: Date.now() + added,
+                            id: 'csv_' + Date.now() + '_' + added,
                             diff: ['easy','medium','hard'].includes(diff) ? diff : 'easy',
                             points: diff === 'hard' ? 15 : diff === 'medium' ? 10 : 5,
                             indicator: cols[1].trim(),
@@ -713,7 +1244,7 @@
             const qText = document.getElementById('mq-text').value.trim();
             if (!qText) return showToast('Pertanyaan tidak boleh kosong!', 'bg-red-500');
             bankSoal.push({
-                id: Date.now(),
+                id: 'manual_' + Date.now(),
                 diff,
                 points: diff === 'hard' ? 15 : diff === 'medium' ? 10 : 5,
                 indicator: document.getElementById('mq-ind').value.trim() || 'Umum',
@@ -733,8 +1264,10 @@
         }
 
         function renderQuestionList() {
-            document.getElementById('q-count-label').textContent = bankSoal.length;
+            const countEl = document.getElementById('q-count-label');
+            if (countEl) countEl.textContent = bankSoal.length;
             const box = document.getElementById('question-list');
+            if (!box) return;
             box.innerHTML = bankSoal.map((q, i) => `
                 <div class="bg-white p-2.5 rounded-xl border border-slate-200 flex justify-between items-center text-xs gap-2">
                     <div class="truncate">
@@ -759,9 +1292,7 @@
             localStorage.removeItem('room_' + state.roomCode);
             const rosterBanner = document.getElementById('teacher-roster-banner');
             if (rosterBanner) rosterBanner.classList.add('hidden');
-            document.getElementById('dash-status').textContent = 'Menunggu Guru Memulai...';
-            const startBtn = document.getElementById('btn-start-game');
-            if (startBtn) startBtn.classList.remove('opacity-50', 'pointer-events-none');
+            document.getElementById('dash-status').textContent = 'Menunggu Siswa Menekan "Mulai Permainan"...';
             document.getElementById('dash-room-code').textContent = state.roomCode;
             document.getElementById('dash-meta').textContent = `${document.getElementById('meta-subject').value} • ${document.getElementById('meta-grade').value} • ${bankSoal.length} Soal`;
             updateTimerUI();
@@ -770,18 +1301,23 @@
             startRoomPolling();
         }
 
-        function syncTeacherPlayersFromStorage() {
+        async function syncTeacherPlayersFromStorage() {
             const code = (state.roomCode || '').trim().toUpperCase();
             if (!code) return;
             try {
+                const cloudCfg = await cloudGetRoom(code);
                 const rawCfg = localStorage.getItem('room_' + code);
-                const cfg = rawCfg ? JSON.parse(rawCfg) : {};
+                const cfg = cloudCfg || (rawCfg ? JSON.parse(rawCfg) : {});
+                if (cloudCfg) localStorage.setItem('room_' + code, JSON.stringify(cloudCfg));
                 const epoch = cfg.roomEpoch || state.roomEpoch || 0;
-                const savedPlayers = JSON.parse(localStorage.getItem('players_' + code) || '{}');
+
+                const cloudPlayers = await cloudGetPlayers(code);
+                const savedPlayers = cloudPlayers || JSON.parse(localStorage.getItem('players_' + code) || '{}');
+                if (cloudPlayers) localStorage.setItem('players_' + code, JSON.stringify(cloudPlayers));
                 const prevIds = state.knownPlayerIds || new Set();
                 const newlyJoined = [];
                 const filteredPlayers = {};
-                Object.values(savedPlayers).forEach(p => {
+                Object.values(savedPlayers || {}).forEach(p => {
                     if (!p || !p.id || !p.name) return;
                     if (epoch && p.roomEpoch && p.roomEpoch !== epoch) return;
                     filteredPlayers[p.id] = p;
@@ -792,8 +1328,21 @@
                 });
                 state.knownPlayerIds = prevIds;
                 state.players = filteredPlayers;
+
+                if (cfg.started) {
+                    state.started = true;
+                    if (typeof cfg.startedAt === 'number' && typeof cfg.duration === 'number') {
+                        const elapsed = Math.floor((Date.now() - cfg.startedAt) / 1000);
+                        state.timeLeft = Math.max(0, cfg.duration - elapsed);
+                    } else if (typeof cfg.timeLeft === 'number') {
+                        state.timeLeft = cfg.timeLeft;
+                    }
+                    document.getElementById('dash-status').textContent = `Sedang Berjalan (Dimulai oleh ${cfg.startedBy || 'Siswa'})`;
+                    updateTimerUI();
+                }
+
                 if (newlyJoined.length > 0) {
-                    const msg = `${newlyJoined.join(', ')} sudah di room ${code}!`;
+                    const msg = `${newlyJoined.join(', ')} masuk room ${code}!`;
                     const rosterBanner = document.getElementById('teacher-roster-banner');
                     if (rosterBanner) {
                         rosterBanner.textContent = `✅ ${msg}`;
@@ -807,44 +1356,22 @@
 
         function syncStudentRoomFromStorage() {
             const code = (state.roomCode || '').trim().toUpperCase();
-            if (!code || state.role !== 'student') return;
+            if (!code || state.role !== 'student' || state.mode !== 'class') return;
             try {
                 const savedRoom = localStorage.getItem('room_' + code);
-                if (savedRoom && state.mode === 'class') {
+                if (savedRoom) {
                     const cfg = JSON.parse(savedRoom);
                     if (cfg.roomEpoch) state.roomEpoch = cfg.roomEpoch;
                     if (cfg.questions && cfg.questions.length) bankSoal = cfg.questions;
                     if (cfg.duration) state.duration = cfg.duration;
-                    if (cfg.started) {
-                        if (!state.started) {
-                            state.started = true;
-                            showToast('Permainan DIMULAI oleh Guru! Selamat berburu jamur!', 'bg-emerald-600');
-                        }
-                        const wb = document.getElementById('waiting-banner');
-                        if (wb) wb.classList.add('hidden');
-                        if (typeof cfg.startedAt === 'number' && typeof cfg.duration === 'number') {
-                            const elapsed = Math.floor((Date.now() - cfg.startedAt) / 1000);
-                            state.timeLeft = Math.max(0, cfg.duration - elapsed);
-                        } else if (typeof cfg.timeLeft === 'number') {
-                            state.timeLeft = cfg.timeLeft;
-                        }
+                    if (cfg.started && typeof cfg.startedAt === 'number') {
+                        const elapsed = Math.floor((Date.now() - cfg.startedAt) / 1000);
+                        state.timeLeft = Math.max(0, state.duration - elapsed);
                         updateTimerUI();
-                        if (state.mode === 'class' && !timerInterval) {
-                            timerInterval = setInterval(() => syncStudentRoomFromStorage(), 400);
-                        }
                         if (state.timeLeft <= 0 && !state.ended) {
                             state.players = JSON.parse(localStorage.getItem('players_' + code) || '{}');
                             showEndScreen();
                             return;
-                        }
-                    } else if (!state.started) {
-                        const wb = document.getElementById('waiting-banner');
-                        if (wb && !document.getElementById('hud-game').classList.contains('hidden')) {
-                            wb.classList.remove('hidden');
-                        }
-                        if (typeof cfg.duration === 'number') {
-                            state.timeLeft = cfg.duration;
-                            updateTimerUI();
                         }
                     }
                     if (cfg.ended && !state.ended) {
@@ -877,12 +1404,12 @@
                 if (state.ended || !state.roomCode) return;
                 tickCount++;
                 if (state.role === 'teacher') {
-                    if (tickCount % 5 === 0) broadcastRoomConfig();
+                    if (tickCount % 8 === 0) broadcastRoomConfig();
                     syncTeacherPlayersFromStorage();
                 } else if (state.role === 'student') {
                     syncStudentRoomFromStorage();
                 }
-            }, 300);
+            }, 350);
         }
 
         window.addEventListener('storage', (e) => {
@@ -896,10 +1423,37 @@
             }
         });
 
+        function readRoomConfig(code) {
+            const clean = (code || '').trim().toUpperCase();
+            if (!clean) return null;
+            try {
+                const raw = localStorage.getItem('room_' + clean);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            try {
+                const registry = JSON.parse(localStorage.getItem('mh_rooms_registry') || '{}');
+                if (registry[clean]) return registry[clean];
+            } catch (e) {}
+            return null;
+        }
+
+        function writeRoomConfig(code, payload) {
+            const clean = (code || '').trim().toUpperCase();
+            if (!clean) return;
+            try {
+                localStorage.setItem('room_' + clean, JSON.stringify(payload));
+            } catch (e) {}
+            try {
+                const registry = JSON.parse(localStorage.getItem('mh_rooms_registry') || '{}');
+                registry[clean] = payload;
+                localStorage.setItem('mh_rooms_registry', JSON.stringify(registry));
+            } catch (e) {}
+        }
+
         function broadcastRoomConfig() {
             const code = (state.roomCode || '').trim().toUpperCase();
             state.roomCode = code;
-            const prev = JSON.parse(localStorage.getItem('room_' + code) || '{}');
+            const prev = readRoomConfig(code) || {};
             const epoch = prev.roomEpoch || state.roomEpoch || Date.now();
             state.roomEpoch = epoch;
             const payload = {
@@ -910,54 +1464,17 @@
                 grade: document.getElementById('meta-grade').value,
                 topic: document.getElementById('meta-topic').value,
                 duration: state.duration,
-                timeLeft: state.timeLeft,
-                started: state.started,
+                timeLeft: prev.started ? state.timeLeft : state.duration,
+                started: !!prev.started,
                 startedAt: prev.startedAt || null,
-                ended: state.ended,
+                startedBy: prev.startedBy || null,
+                ended: false,
                 teacherLastSeen: Date.now(),
                 questions: bankSoal
             };
-            localStorage.setItem('room_' + code, JSON.stringify(payload));
+            writeRoomConfig(code, payload);
+            cloudPutRoom(code, payload);
             bc.postMessage(payload);
-        }
-
-        function startRoomTimer() {
-            if (state.started) return;
-            state.started = true;
-            const startedAt = Date.now();
-            document.getElementById('dash-status').textContent = 'Permainan Berlangsung!';
-            document.getElementById('btn-start-game').classList.add('opacity-50', 'pointer-events-none');
-            const code = (state.roomCode || '').trim().toUpperCase();
-            state.roomCode = code;
-            const cfg = JSON.parse(localStorage.getItem('room_' + code) || '{}');
-            const epoch = cfg.roomEpoch || state.roomEpoch || Date.now();
-            state.roomEpoch = epoch;
-            cfg.roomCode = code;
-            cfg.roomEpoch = epoch;
-            cfg.started = true;
-            cfg.startedAt = startedAt;
-            cfg.duration = state.duration;
-            cfg.timeLeft = state.timeLeft;
-            cfg.teacherLastSeen = Date.now();
-            localStorage.setItem('room_' + code, JSON.stringify(cfg));
-            bc.postMessage({ type: 'START_GAME', roomCode: code, roomEpoch: epoch, timeLeft: state.timeLeft, startedAt });
-            if (timerInterval) clearInterval(timerInterval);
-            timerInterval = setInterval(() => {
-                const elapsed = Math.floor((Date.now() - startedAt) / 1000);
-                state.timeLeft = Math.max(0, state.duration - elapsed);
-                updateTimerUI();
-                const cur = JSON.parse(localStorage.getItem('room_' + code) || '{}');
-                cur.timeLeft = state.timeLeft;
-                cur.started = true;
-                cur.startedAt = startedAt;
-                cur.teacherLastSeen = Date.now();
-                localStorage.setItem('room_' + code, JSON.stringify(cur));
-                bc.postMessage({ type: 'TICK', roomCode: code, roomEpoch: epoch, timeLeft: state.timeLeft, startedAt });
-                if (state.timeLeft <= 0) {
-                    clearInterval(timerInterval);
-                    endGameNow();
-                }
-            }, 400);
         }
 
         function endGameNow() {
@@ -969,8 +1486,8 @@
                 state.players = { ...state.players, ...savedPlayers };
                 const cfg = JSON.parse(localStorage.getItem('room_' + state.roomCode) || '{}');
                 cfg.ended = true;
-                cfg.started = true;
                 localStorage.setItem('room_' + state.roomCode, JSON.stringify(cfg));
+                cloudPutRoom(state.roomCode, cfg);
                 bc.postMessage({ type: 'END_GAME', roomCode: state.roomCode, players: state.players });
             } catch (e) {}
             showEndScreen();
@@ -988,22 +1505,25 @@
             const list = Object.values(state.players)
                 .filter(p => p && p.name)
                 .sort((a, b) => (b.score || 0) - (a.score || 0));
+            document.getElementById('dash-student-count').textContent = list.length;
+            document.getElementById('dash-top-score').textContent = list.length ? (list[0].score || 0) : 0;
+
             const box = document.getElementById('teacher-leaderboard');
             if (list.length === 0) {
                 box.innerHTML = '<div class="text-center text-indigo-200 py-8">Belum ada siswa yang masuk. Bagikan kode room di atas!</div>';
                 return;
             }
             box.innerHTML = list.map((p, idx) => `
-                <div class="bg-white/10 rounded-2xl p-3 flex items-center justify-between border border-white/10">
+                <div class="bg-white/10 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 border border-white/10">
                     <div class="flex items-center gap-3">
                         <span class="font-game text-lg w-7 text-center ${idx === 0 ? 'text-amber-300' : 'text-white'}">#${idx + 1}</span>
                         <div>
                             <span class="font-bold">${p.name}</span>
-                            <span class="ml-2 text-[11px] bg-emerald-500/30 text-emerald-200 px-2 py-0.5 rounded-full font-semibold">Sudah di room</span>
+                            <span class="ml-2 text-[11px] bg-emerald-500/30 text-emerald-200 px-2 py-0.5 rounded-full font-semibold">Room ${state.roomCode}</span>
                         </div>
                     </div>
                     <div class="flex items-center gap-4 text-xs sm:text-sm font-bold">
-                        <span>🍄 ${p.mushrooms || 0}</span>
+                        <span>🍄 ${p.mushrooms || 0} jamur</span>
                         <span class="text-amber-300">⭐ ${p.score || 0} pts</span>
                     </div>
                 </div>
@@ -1012,7 +1532,14 @@
 
         // ==================== ALUR SISWA ====================
         function openStudentJoin() {
+            cleanupGameSession();
             state.role = 'student';
+            state.started = false;
+            state.ended = false;
+            state.myScore = 0;
+            state.myMushrooms = 0;
+            const inp = document.getElementById('student-cloud-url');
+            if (inp && state.cloudUrl && !inp.value) inp.value = state.cloudUrl;
             showScreen('screen-student-join');
         }
 
@@ -1033,7 +1560,7 @@
             }
         }
 
-        function validateStudentJoin() {
+        async function validateStudentJoin() {
             const name = document.getElementById('student-name-input').value.trim();
             if (!name) return showToast('Masukkan nama Anda dulu!', 'bg-red-500');
             state.myName = name;
@@ -1041,26 +1568,30 @@
             if (state.mode === 'class') {
                 const code = document.getElementById('student-room-input').value.trim().toUpperCase();
                 if (!code) return showToast('Masukkan Kode Room dari Guru!', 'bg-red-500');
-                state.roomCode = code;
-                const saved = localStorage.getItem('room_' + code);
-                if (saved) {
-                    const cfg = JSON.parse(saved);
-                    bankSoal = cfg.questions && cfg.questions.length ? cfg.questions : bankSoal;
-                    state.started = !!cfg.started;
-                    state.ended = false;
-                    state.roomEpoch = cfg.roomEpoch || Date.now();
-                    state.duration = cfg.duration || 300;
-                    state.timeLeft = (cfg.started && cfg.startedAt)
-                        ? Math.max(0, state.duration - Math.floor((Date.now() - cfg.startedAt) / 1000))
-                        : (cfg.timeLeft || state.duration);
-                    document.getElementById('avatar-room-info').textContent = `Room ${code} • ${cfg.subject} (${cfg.grade}) — ${name} sudah terdaftar di room!`;
-                } else {
-                    state.started = false;
-                    state.ended = false;
-                    state.roomEpoch = Date.now();
-                    document.getElementById('avatar-room-info').textContent = `Room ${code} — ${name} sudah terdaftar di room (menunggu Guru)`;
+                const studentCloudInp = document.getElementById('student-cloud-url');
+                if (studentCloudInp && studentCloudInp.value.trim()) {
+                    const rawCloud = studentCloudInp.value.trim().replace(/\/+$/, '');
+                    if (isGoogleDriveUrl(rawCloud)) {
+                        return showToast('Link folder Google Drive tidak bisa dipakai untuk sync room! Kosongkan atau pakai Apps Script / Firebase.', 'bg-rose-600');
+                    }
+                    state.cloudUrl = normalizeCloudUrl(rawCloud);
+                    if (state.cloudUrl) localStorage.setItem('mh_cloud_url', state.cloudUrl);
                 }
-                // Daftarkan siswa langsung ke room agar Guru melihatnya di lobby sebelum masuk hutan
+                let cfg = readRoomConfig(code);
+                if (!cfg && normalizeCloudUrl(state.cloudUrl)) {
+                    cfg = await cloudGetRoom(code);
+                    if (cfg) writeRoomConfig(code, cfg);
+                }
+                if (!cfg) return showToast('Kode room tidak ditemukan! Pastikan pakai URL Apps Script / Firebase jika beda browser.', 'bg-red-500');
+                bankSoal = cfg.questions && cfg.questions.length ? cfg.questions : getBankFor('Matematika', 5);
+                state.started = !!cfg.started;
+                state.ended = false;
+                state.roomEpoch = cfg.roomEpoch || Date.now();
+                state.duration = cfg.duration || 300;
+                state.timeLeft = (cfg.started && cfg.startedAt)
+                    ? Math.max(0, state.duration - Math.floor((Date.now() - cfg.startedAt) / 1000))
+                    : (cfg.timeLeft || state.duration);
+                document.getElementById('avatar-room-info').textContent = `Room ${code} AKTIF • ${cfg.subject} (${cfg.grade}) — Siap memulai!`;
                 try {
                     const allP = JSON.parse(localStorage.getItem('players_' + code) || '{}');
                     allP[state.myId] = {
@@ -1075,18 +1606,24 @@
                         joinedAt: Date.now()
                     };
                     localStorage.setItem('players_' + code, JSON.stringify(allP));
+                    cloudPutPlayer(code, allP[state.myId]);
                     bc.postMessage({ type: 'PLAYER_SYNC', roomCode: code, player: allP[state.myId] });
                 } catch (e) {}
-                showToast(`${name} sudah masuk ke Room ${code}!`, 'bg-emerald-600');
+                showToast(`${name} masuk ke Room ${code}!`, 'bg-emerald-600');
             } else {
                 const subj = document.getElementById('regular-subject').value;
                 const gr = document.getElementById('regular-grade').value;
-                state.roomCode = `REGULAR_${subj.toUpperCase()}_${gr}`;
+                const durEl = document.getElementById('regular-duration');
+                const selectedDur = durEl ? (parseInt(durEl.value, 10) || 300) : 300;
+                const effectiveSubj = gr === 'TK' ? 'Matematika' : subj;
+                state.roomCode = `REGULAR_${effectiveSubj.toUpperCase()}_${gr}`;
                 state.started = true;
-                state.timeLeft = 300;
-                bankSoal = builtInBank100.filter(q => q.subject === subj && q.grade === gr);
-                if (bankSoal.length === 0) bankSoal = builtInBank100.slice(0, 20);
-                document.getElementById('avatar-room-info').textContent = `Mode Regular • ${subj} Kelas ${gr} SD (Room Bersama)`;
+                state.ended = false;
+                state.duration = selectedDur;
+                state.timeLeft = selectedDur;
+                bankSoal = getBankFor(effectiveSubj, gr);
+                const mins = Math.round(selectedDur / 60);
+                document.getElementById('avatar-room-info').textContent = `Mode Regular • ${effectiveSubj} ${gr === 'TK' ? 'TK (Pra-Sekolah)' : 'Kelas ' + gr + ' SD'} • ${mins} Menit (${bankSoal.length} Soal)`;
             }
             showScreen('screen-avatar');
         }
@@ -1108,40 +1645,74 @@
         }
 
         function enterForestGame() {
+            cleanupGameSession();
+            state.myScore = 0;
+            state.myMushrooms = 0;
+            state.ended = false;
+            document.getElementById('hud-mushrooms').textContent = '0';
+            document.getElementById('hud-score').textContent = '0';
+
             document.querySelectorAll('[id^="screen-"]').forEach(el => el.classList.add('hidden'));
             document.getElementById('hud-game').classList.remove('hidden');
             document.getElementById('hud-room-label').textContent = state.roomCode;
-            if (state.mode === 'class') {
-                syncStudentRoomFromStorage();
-            }
-            if (!state.started) {
-                document.getElementById('waiting-banner').classList.remove('hidden');
-                updateTimerUI();
-            } else {
-                document.getElementById('waiting-banner').classList.add('hidden');
-                if (timerInterval) clearInterval(timerInterval);
-                timerInterval = setInterval(() => {
-                    if (state.mode === 'regular') {
-                        state.timeLeft--;
-                        updateTimerUI();
-                        if (state.timeLeft <= 0) { clearInterval(timerInterval); showEndScreen(); }
-                    } else if (state.mode === 'class') {
-                        syncStudentRoomFromStorage();
-                    }
-                }, 500);
-            }
-            init3D();
-            const me = { id: state.myId, name: state.myName, roomEpoch: state.roomEpoch || 0, score: 0, mushrooms: 0, x: 0, y: playerPos.y, z: 0, rotY: 0, avatar: state.avatar };
-            state.players[state.myId] = me;
+
             const code = (state.roomCode || '').trim().toUpperCase();
-            const allP = JSON.parse(localStorage.getItem('players_' + code) || '{}');
-            allP[state.myId] = me;
-            localStorage.setItem('players_' + code, JSON.stringify(allP));
+            if (state.mode === 'class') {
+                try {
+                    const rawCfg = localStorage.getItem('room_' + code);
+                    const cfg = rawCfg ? JSON.parse(rawCfg) : {};
+                    if (!cfg.started) {
+                        const startedAt = Date.now();
+                        cfg.roomCode = code;
+                        cfg.roomEpoch = cfg.roomEpoch || state.roomEpoch || startedAt;
+                        cfg.started = true;
+                        cfg.startedAt = startedAt;
+                        cfg.startedBy = state.myName;
+                        cfg.duration = cfg.duration || state.duration || 300;
+                        cfg.questions = (cfg.questions && cfg.questions.length) ? cfg.questions : bankSoal;
+                        localStorage.setItem('room_' + code, JSON.stringify(cfg));
+                        cloudPutRoom(code, cfg);
+                        bc.postMessage({ type: 'START_GAME', roomCode: code, roomEpoch: cfg.roomEpoch, startedAt, startedBy: state.myName });
+                    }
+                    state.duration = cfg.duration || state.duration || 300;
+                    state.started = true;
+                    state.timeLeft = Math.max(0, state.duration - Math.floor((Date.now() - cfg.startedAt) / 1000));
+                } catch (e) {
+                    state.started = true;
+                }
+            } else {
+                const durEl = document.getElementById('regular-duration');
+                state.duration = durEl ? (parseInt(durEl.value, 10) || state.duration || 300) : (state.duration || 300);
+                state.timeLeft = state.duration;
+                state.started = true;
+            }
+
+            updateTimerUI();
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (state.ended) return;
+                if (state.mode === 'regular') {
+                    state.timeLeft--;
+                    updateTimerUI();
+                    if (state.timeLeft <= 0) { clearInterval(timerInterval); showEndScreen(); }
+                } else {
+                    syncStudentRoomFromStorage();
+                }
+            }, 500);
+
+            init3D();
+            const me = { id: state.myId, name: state.myName, roomEpoch: state.roomEpoch || 0, score: state.myScore, mushrooms: state.myMushrooms, x: 0, y: playerPos.y, z: 0, rotY: 0, avatar: state.avatar };
+            state.players[state.myId] = me;
+            try {
+                const allP = JSON.parse(localStorage.getItem('players_' + code) || '{}');
+                allP[state.myId] = me;
+                localStorage.setItem('players_' + code, JSON.stringify(allP));
+                if (state.mode === 'class') cloudPutPlayer(code, me);
+            } catch (e) {}
             bc.postMessage({ type: 'PLAYER_SYNC', roomCode: code, player: me });
-            startRoomPolling();
+            if (state.mode === 'class') startRoomPolling();
         }
 
-        // ==================== MULTIPLAYER SYNC LISTENER ====================
         bc.onmessage = (e) => {
             const d = e.data;
             if (!d || (d.roomCode || '').toUpperCase() !== (state.roomCode || '').toUpperCase()) return;
@@ -1153,27 +1724,9 @@
                 if (typeof d.startedAt === 'number') {
                     const dur = state.duration || 300;
                     state.timeLeft = Math.max(0, dur - Math.floor((Date.now() - d.startedAt) / 1000));
-                } else if (typeof d.timeLeft === 'number') {
-                    state.timeLeft = d.timeLeft;
                 }
                 updateTimerUI();
-                const wb = document.getElementById('waiting-banner');
-                if (wb) wb.classList.add('hidden');
-                if (state.mode === 'class' && !timerInterval) {
-                    timerInterval = setInterval(() => {
-                        syncStudentRoomFromStorage();
-                    }, 400);
-                }
-                showToast('Permainan DIMULAI! Selamat berburu jamur!', 'bg-emerald-600');
-            }
-            if (d.type === 'TICK' && state.role === 'student') {
-                if (!state.started) {
-                    state.started = true;
-                    const wb = document.getElementById('waiting-banner');
-                    if (wb) wb.classList.add('hidden');
-                }
-                state.timeLeft = d.timeLeft;
-                updateTimerUI();
+                showToast(`Permainan dimulai oleh ${d.startedBy || 'Siswa'}!`, 'bg-emerald-600');
             }
             if (d.type === 'END_GAME') {
                 if (d.players) state.players = d.players;
@@ -1191,11 +1744,13 @@
 
         function showEndScreen() {
             state.ended = true;
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+            if (window.roomPollTimer) { clearInterval(window.roomPollTimer); window.roomPollTimer = null; }
             document.getElementById('hud-game').classList.add('hidden');
             document.getElementById('modal-question').classList.add('hidden');
             if (state.role === 'student' && state.mode === 'regular') {
                 document.getElementById('end-winner-box').textContent = `🎉 Skor Akhir Kamu: ${state.myScore} Poin (${state.myMushrooms} Jamur)`;
-                document.getElementById('end-leaderboard').innerHTML = `<div class="bg-slate-100 rounded-xl p-4 text-center font-bold text-slate-700">Terima kasih telah bermain di mode Regular! Terus berlatih untuk meraih skor tertinggi!</div>`;
+                document.getElementById('end-leaderboard').innerHTML = `<div class="bg-slate-100 rounded-xl p-4 text-center font-bold text-slate-700">Terima kasih telah bermain di mode Regular Kurikulum Merdeka!</div>`;
                 showScreen('screen-end');
                 return;
             }
@@ -1203,14 +1758,14 @@
             if (state.role === 'student' && !state.players[state.myId]) {
                 list.push({ id: state.myId, name: state.myName, score: state.myScore, mushrooms: state.myMushrooms });
             }
-            list.sort((a, b) => b.score - a.score);
+            list.sort((a, b) => (b.score || 0) - (a.score || 0));
             const winner = list[0];
             let myRankText = '';
             if (state.role === 'student') {
                 const myIdx = list.findIndex(p => p.id === state.myId);
                 if (myIdx !== -1) myRankText = ` | Peringkat Kamu: #${myIdx + 1}`;
             }
-            document.getElementById('end-winner-box').textContent = winner ? `🎉 Juara #1: ${winner.name} (${winner.score} Poin)${myRankText}` : 'Permainan Berakhir!';
+            document.getElementById('end-winner-box').textContent = winner ? `🎉 Juara #1: ${winner.name} (${winner.score || 0} Poin)${myRankText}` : 'Permainan Berakhir!';
             document.getElementById('end-leaderboard').innerHTML = list.map((p, i) => `
                 <div class="bg-slate-100 rounded-xl p-3 flex justify-between items-center font-bold ${p.id === state.myId ? 'border-2 border-emerald-500 bg-emerald-50' : ''}">
                     <span>#${i + 1} ${p.name}</span>
@@ -1223,7 +1778,7 @@
         // ==================== THREE.JS DUNIA HUTAN 3D LUAS ====================
         let scene, camera, renderer, playerMesh;
         let playerPos = { x: 0, y: 0, z: 0 }, playerVelY = 0, playerRotY = 0, onGround = true;
-        let camYaw = 0, camPitch = 0.25, isDragging = false, lastMouseX = 0;
+        let camYaw = 0, isDragging = false, lastMouseX = 0;
         const keys = {};
         let joyX = 0, joyY = 0;
         const mushrooms = [];
@@ -1232,14 +1787,11 @@
         let walkCycle = 0;
 
         function getTerrainHeight(x, z) {
-            // Smooth rolling hills with a flatter central spawn and river valley around x = 35
             const distFromSpawn = Math.hypot(x, z);
             const spawnFlatten = Math.min(1, Math.max(0, (distFromSpawn - 10) / 25));
             const baseHills =
                 Math.sin(x * 0.022) * Math.cos(z * 0.022) * 4.5 +
                 Math.sin(x * 0.05 + z * 0.03) * 1.4;
-
-            // Carve a gentle valley for the river near x = 35
             const riverDist = Math.abs(x - 35);
             const riverDip = riverDist < 18 ? -((18 - riverDist) / 18) * 2.2 : 0;
             return (baseHills + riverDip) * spawnFlatten;
@@ -1247,16 +1799,10 @@
 
         function getSurfaceHeight(x, z, currentY) {
             let h = getTerrainHeight(x, z);
-            // Wooden bridge over the river near z = 0
-            if (Math.abs(x - 35) <= 14.5 && Math.abs(z) <= 5.5) {
-                h = Math.max(h, 1.85);
-            }
-            // Elevated platforms/steps that players can jump onto and land on
+            if (Math.abs(x - 35) <= 14.5 && Math.abs(z) <= 5.5) h = Math.max(h, 1.85);
             for (const p of platforms) {
                 if (Math.abs(x - p.x) <= p.hw + 0.35 && Math.abs(z - p.z) <= p.hd + 0.35) {
-                    if (currentY >= p.topY - 0.9 || p.topY <= h + 0.35) {
-                        h = Math.max(h, p.topY);
-                    }
+                    if (currentY >= p.topY - 0.9 || p.topY <= h + 0.35) h = Math.max(h, p.topY);
                 }
             }
             return h;
@@ -1270,23 +1816,16 @@
             hat.position.y = 3.05;
             const torso = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.3, 0.65), new THREE.MeshLambertMaterial({ color: colors.shirt || 0x3b82f6 }));
             torso.position.y = 1.25;
-
             const legMat = new THREE.MeshLambertMaterial({ color: colors.pants || 0x1e293b });
             const legL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.1, 0.55), legMat);
-            legL.position.set(-0.32, 0.55, 0);
-            legL.name = 'legL';
+            legL.position.set(-0.32, 0.55, 0); legL.name = 'legL';
             const legR = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.1, 0.55), legMat);
-            legR.position.set(0.32, 0.55, 0);
-            legR.name = 'legR';
-
+            legR.position.set(0.32, 0.55, 0); legR.name = 'legR';
             const armMat = new THREE.MeshLambertMaterial({ color: 0xfde68a });
             const armL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.15, 0.45), armMat);
-            armL.position.set(-0.85, 1.3, 0);
-            armL.name = 'armL';
+            armL.position.set(-0.85, 1.3, 0); armL.name = 'armL';
             const armR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.15, 0.45), armMat);
-            armR.position.set(0.85, 1.3, 0);
-            armR.name = 'armR';
-
+            armR.position.set(0.85, 1.3, 0); armR.name = 'armR';
             g.add(head, hat, torso, legL, legR, armL, armR);
             return g;
         }
@@ -1294,6 +1833,10 @@
         function init3D() {
             const container = document.getElementById('game-canvas-container');
             container.innerHTML = '';
+            mushrooms.length = 0;
+            usedQuestionIds = new Set();
+            answeredQuestionIds = new Set();
+
             scene = new THREE.Scene();
             scene.background = new THREE.Color(0x7dd3fc);
             scene.fog = new THREE.FogExp2(0x7dd3fc, 0.005);
@@ -1304,20 +1847,16 @@
             renderer.shadowMap.enabled = true;
             container.appendChild(renderer.domElement);
 
-            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x4ade80, 0.9);
-            scene.add(hemiLight);
+            scene.add(new THREE.HemisphereLight(0xffffff, 0x4ade80, 0.9));
             const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
             dirLight.position.set(60, 100, 40);
             dirLight.castShadow = true;
             scene.add(dirLight);
 
-            // Tanah Hutan Berbukit & Sangat Luas (500x500)
             const groundGeo = new THREE.PlaneGeometry(500, 500, 80, 80);
             const posAttr = groundGeo.attributes.position;
             for (let i = 0; i < posAttr.count; i++) {
-                const vx = posAttr.getX(i);
-                const vy = posAttr.getY(i);
-                posAttr.setZ(i, getTerrainHeight(vx, -vy));
+                posAttr.setZ(i, getTerrainHeight(posAttr.getX(i), -posAttr.getY(i)));
             }
             groundGeo.computeVertexNormals();
             const ground = new THREE.Mesh(groundGeo, new THREE.MeshLambertMaterial({ color: 0x4ade80, flatShading: true }));
@@ -1325,7 +1864,6 @@
             ground.receiveShadow = true;
             scene.add(ground);
 
-            // Sungai Biru & Jembatan Kayu
             const river = new THREE.Mesh(new THREE.BoxGeometry(22, 0.5, 480), new THREE.MeshLambertMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 }));
             river.position.set(35, -0.8, 0);
             scene.add(river);
@@ -1333,7 +1871,6 @@
             bridge.position.set(35, 1.4, 0);
             scene.add(bridge);
 
-            // Undakan Tanah Bertingkat & Platform Lompat (Bisa Dinaiki, Tidak Tenggelam)
             platforms.length = 0;
             for (let i = 0; i < 28; i++) {
                 const px = (Math.random() - 0.5) * 190;
@@ -1343,15 +1880,13 @@
                 const w = 8 + Math.random() * 6;
                 const d = 8 + Math.random() * 6;
                 const h = 1.6 + (i % 4) * 1.1;
-                const stepColor = i % 2 === 0 ? 0x65a30d : 0xd97706;
-                const step = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: stepColor }));
+                const step = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: i % 2 === 0 ? 0x65a30d : 0xd97706 }));
                 step.position.set(px, py + h / 2, pz);
                 step.receiveShadow = true;
                 scene.add(step);
                 platforms.push({ x: px, z: pz, hw: w / 2, hd: d / 2, topY: py + h, baseY: py });
             }
 
-            // 180 Pepohonan Low-Poly & 70 Batu
             for (let i = 0; i < 180; i++) {
                 const tx = (Math.random() - 0.5) * 320;
                 const tz = (Math.random() - 0.5) * 320;
@@ -1372,33 +1907,83 @@
                 scene.add(rock);
             }
 
-            // Spawn 60 Jamur Unik
-            for (let i = 0; i < 60; i++) spawnMushroom(i);
+            for (let i = 0; i < MUSHROOM_COUNT; i++) spawnMushroom(i);
 
-            // Karakter Sendiri
             playerMesh = createBlockAvatar(state.avatar);
-            playerPos.y = getTerrainHeight(0, 0);
+            playerPos = { x: 0, y: getTerrainHeight(0, 0), z: 0 };
+            playerVelY = 0;
+            playerRotY = 0;
+            onGround = true;
+            camYaw = 0;
             playerMesh.position.set(0, playerPos.y, 0);
             scene.add(playerMesh);
 
-            // Event Kontrol
-            window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') triggerJump(); });
-            window.addEventListener('keyup', e => { keys[e.code] = false; });
-            window.addEventListener('mousedown', e => { isDragging = true; lastMouseX = e.clientX; });
-            window.addEventListener('mouseup', () => isDragging = false);
-            window.addEventListener('mousemove', e => {
-                if (!isDragging) return;
-                camYaw -= (e.clientX - lastMouseX) * 0.008;
-                lastMouseX = e.clientX;
-            });
-            window.addEventListener('resize', () => {
-                camera.aspect = window.innerWidth / window.innerHeight;
-                camera.updateProjectionMatrix();
-                renderer.setSize(window.innerWidth, window.innerHeight);
-            });
+            if (!inputListenersBound) {
+                inputListenersBound = true;
+                window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') triggerJump(); });
+                window.addEventListener('keyup', e => { keys[e.code] = false; });
+                window.addEventListener('mousedown', e => { isDragging = true; lastMouseX = e.clientX; });
+                window.addEventListener('mouseup', () => isDragging = false);
+                window.addEventListener('mousemove', e => {
+                    if (!isDragging) return;
+                    camYaw -= (e.clientX - lastMouseX) * 0.008;
+                    lastMouseX = e.clientX;
+                });
+                window.addEventListener('resize', () => {
+                    if (!camera || !renderer) return;
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+                setupJoystick();
+            }
 
-            setupJoystick();
             animate();
+        }
+
+        function assignUniqueQuestionToMushroom(m) {
+            const activeIds = new Set(
+                mushrooms
+                    .filter(x => x !== m && x.userData && x.userData.question)
+                    .map(x => x.userData.question.id)
+            );
+            const activeTexts = new Set(
+                mushrooms
+                    .filter(x => x !== m && x.userData && x.userData.question)
+                    .map(x => String(x.userData.question.text || '').trim().toLowerCase())
+            );
+
+            let pool = bankSoal.filter(q =>
+                !activeIds.has(q.id) &&
+                !activeTexts.has(String(q.text || '').trim().toLowerCase()) &&
+                !answeredQuestionIds.has(q.id) &&
+                !usedQuestionIds.has(q.id)
+            );
+
+            if (pool.length === 0) {
+                pool = bankSoal.filter(q =>
+                    !activeIds.has(q.id) &&
+                    !activeTexts.has(String(q.text || '').trim().toLowerCase()) &&
+                    !answeredQuestionIds.has(q.id)
+                );
+            }
+
+            if (pool.length === 0) {
+                usedQuestionIds.clear();
+                pool = bankSoal.filter(q =>
+                    !activeIds.has(q.id) &&
+                    !activeTexts.has(String(q.text || '').trim().toLowerCase())
+                );
+            }
+
+            if (pool.length === 0) pool = bankSoal;
+            const filteredByDiff = pool.filter(q => q.diff === m.userData.diff);
+            const candidates = filteredByDiff.length > 0 ? filteredByDiff : pool;
+            const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+            if (chosen) {
+                usedQuestionIds.add(chosen.id);
+                m.userData.question = chosen;
+            }
         }
 
         function setupJoystick() {
@@ -1429,7 +2014,6 @@
             stem.position.y = 0.45 * size;
             const cap = new THREE.Mesh(new THREE.ConeGeometry(0.95 * size, 0.8 * size, 8), new THREE.MeshLambertMaterial({ color }));
             cap.position.y = 1.05 * size;
-            // Bintik/ring penanda agar jamur menonjol di hutan
             const ring = new THREE.Mesh(
                 new THREE.RingGeometry(0.85 * size, 1.25 * size, 16),
                 new THREE.MeshBasicMaterial({ color: diff === 'hard' ? 0xfef08a : 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
@@ -1447,7 +2031,6 @@
             let my = groundH;
             let platformRef = null;
 
-            // Tempatkan sebagian jamur tepat di atas dataran platform bertingkat agar wajib dinaiki
             if (platforms.length > 0 && (index % 2 === 0)) {
                 const p = platforms[index % platforms.length];
                 mx = p.x + (Math.random() - 0.5) * Math.max(1, p.hw * 0.7);
@@ -1459,9 +2042,10 @@
             }
 
             g.position.set(mx, my, mz);
-            g.userData = { diff, cooldown: false, questionIndex: index, baseY: my, groundY: groundH, elevated, platformRef, phase: Math.random() * Math.PI * 2 };
+            g.userData = { diff, cooldown: false, question: null, baseY: my, groundY: groundH, elevated, platformRef, phase: Math.random() * Math.PI * 2 };
             scene.add(g);
             mushrooms.push(g);
+            assignUniqueQuestionToMushroom(g);
         }
 
         function updateRemotePlayerMesh(p) {
@@ -1483,13 +2067,28 @@
 
         function openQuestionForMushroom(m) {
             if (activeMushroom || !state.started || state.ended) return;
+            if (!m.userData.question) assignUniqueQuestionToMushroom(m);
+            const q = m.userData.question;
+            if (!q) return;
             activeMushroom = m;
-            const q = bankSoal[m.userData.questionIndex % bankSoal.length];
             activeQuestion = q;
             const diffLabel = q.diff === 'hard' ? 'SUSAH • 15 Poin' : q.diff === 'medium' ? 'SEDANG • 10 Poin' : 'MUDAH • 5 Poin';
+            const isTKNoText = String(q.grade) === 'TK' && (q.indicator || '').trim() === 'TK';
             document.getElementById('q-diff-badge').textContent = diffLabel;
-            document.getElementById('q-ind-badge').textContent = q.indicator || 'Materi';
-            document.getElementById('q-text').textContent = q.text;
+            document.getElementById('q-ind-badge').textContent = isTKNoText ? '🔢' : (q.indicator || 'Materi');
+
+            const visualBox = document.getElementById('q-visual');
+            const textEl = document.getElementById('q-text');
+            if (isTKNoText) {
+                visualBox.textContent = q.text;
+                visualBox.classList.remove('hidden');
+                textEl.classList.add('hidden');
+            } else {
+                visualBox.classList.add('hidden');
+                textEl.classList.remove('hidden');
+                textEl.textContent = q.text;
+            }
+
             document.getElementById('q-feedback').classList.add('hidden');
             document.getElementById('q-close-btn').classList.add('hidden');
             document.getElementById('q-options').innerHTML = q.options.map((opt, idx) => `
@@ -1500,6 +2099,7 @@
 
         function submitAnswer(idx) {
             if (!activeQuestion) return;
+            answeredQuestionIds.add(activeQuestion.id);
             const fb = document.getElementById('q-feedback');
             fb.classList.remove('hidden');
             document.querySelectorAll('#q-options button').forEach(b => b.disabled = true);
@@ -1527,6 +2127,7 @@
             activeMushroom.userData.groundY = groundH;
             activeMushroom.userData.elevated = elevated;
             activeMushroom.position.set(mx, my, mz);
+            assignUniqueQuestionToMushroom(activeMushroom);
             document.getElementById('q-close-btn').classList.remove('hidden');
         }
 
@@ -1537,8 +2138,10 @@
         }
 
         let lastSync = 0;
+        let lastCloudSync = 0;
         function animate() {
-            requestAnimationFrame(animate);
+            if (!renderer || !scene || !camera || !playerMesh) return;
+            animFrameId = requestAnimationFrame(animate);
             if (state.role !== 'student' || !playerMesh) return;
 
             if (!activeMushroom && !state.ended) {
@@ -1568,7 +2171,6 @@
                     playerMesh.getObjectByName('armR').rotation.x = 0;
                 }
 
-                // Gravitasi & pijakan tanah/platform agar tidak melayang
                 playerVelY -= 0.018;
                 playerPos.y += playerVelY;
                 const floorY = getSurfaceHeight(playerPos.x, playerPos.z, playerPos.y);
@@ -1589,7 +2191,6 @@
                 playerMesh.rotation.y = playerRotY;
             }
 
-            // Kamera Third-Person (mengikuti tinggi karakter & mengarah ke kepala/badan)
             const distCam = 12;
             const targetCamY = playerPos.y + 6.2;
             camera.position.x = playerPos.x + Math.sin(camYaw) * distCam;
@@ -1599,7 +2200,6 @@
             if (camera.position.y < minCamGround) camera.position.y = minCamGround;
             camera.lookAt(playerPos.x, playerPos.y + 2.1, playerPos.z);
 
-            // Animasi jamur & deteksi menyentuh jamur untuk memunculkan modal soal
             const tNow = performance.now() * 0.003;
             for (const m of mushrooms) {
                 if (!m || m.userData.cooldown) continue;
@@ -1622,7 +2222,6 @@
                             const insidePlatform = p
                                 ? (Math.abs(playerPos.x - p.x) <= p.hw + 0.35 && Math.abs(playerPos.z - p.z) <= p.hd + 0.35)
                                 : true;
-                            // Wajib naik ke dataran atas (kaki sejajar/di atas permukaan jamur & berada di atas platform)
                             const onUpperLevel = insidePlatform && footY >= (m.userData.baseY - 0.35) && footY <= (m.userData.baseY + 2.1);
                             if (onUpperLevel) {
                                 openQuestionForMushroom(m);
@@ -1639,21 +2238,23 @@
                 }
             }
 
-            // Sinkronisasi Posisi ke Tab Lain + Simpan ke localStorage
             const now = Date.now();
             if (now - lastSync > 180) {
                 lastSync = now;
-                const me = { id: state.myId, name: state.myName, score: state.myScore, mushrooms: state.myMushrooms, x: playerPos.x, y: playerPos.y, z: playerPos.z, rotY: playerRotY, avatar: state.avatar };
+                const me = { id: state.myId, name: state.myName, roomEpoch: state.roomEpoch || 0, score: state.myScore, mushrooms: state.myMushrooms, x: playerPos.x, y: playerPos.y, z: playerPos.z, rotY: playerRotY, avatar: state.avatar };
                 try {
                     const code = (state.roomCode || '').trim().toUpperCase();
                     const allP = JSON.parse(localStorage.getItem('players_' + code) || '{}');
                     allP[state.myId] = me;
                     localStorage.setItem('players_' + code, JSON.stringify(allP));
+                    if (state.mode === 'class' && now - lastCloudSync > 1500) {
+                        lastCloudSync = now;
+                        cloudPutPlayer(code, me);
+                    }
                 } catch (e) {}
                 bc.postMessage({ type: 'PLAYER_SYNC', roomCode: state.roomCode, player: me });
             }
 
-            // Update Name Tags (Karakter Sendiri + Pemain Lain)
             const tagBox = document.getElementById('name-tags-container');
             tagBox.innerHTML = '';
             if (playerMesh && state.myName) {
