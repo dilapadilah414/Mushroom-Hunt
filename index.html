@@ -9,14 +9,104 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', sans-serif; margin: 0; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+        html, body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+        }
         .font-game { font-family: 'Fredoka', sans-serif; }
         .roblox-btn { transition: transform 0.1s ease, box-shadow 0.1s ease; box-shadow: 0 5px 0 rgba(0,0,0,0.22); }
         .roblox-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,0.22); }
-        #game-canvas-container { position: fixed; inset: 0; z-index: 0; }
-        .name-tag { position: fixed; transform: translate(-50%, -100%); pointer-events: none; z-index: 5; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
-        .joystick-base { width: 112px; height: 112px; border-radius: 9999px; background: rgba(255,255,255,0.22); border: 3px solid rgba(255,255,255,0.55); position: relative; touch-action: none; }
-        .joystick-knob { width: 46px; height: 46px; border-radius: 9999px; background: rgba(255,255,255,0.9); position: absolute; top: 30px; left: 30px; pointer-events: none; box-shadow: 0 4px 10px rgba(0,0,0,0.25); }
+
+        /* Fallback inset-0 untuk browser/WebView versi lama (mis. Redmi 5 / Android 7-8) */
+        .full-screen-layer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+        }
+        #game-canvas-container {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            touch-action: none;
+        }
+        #game-canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        #name-tags-container {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .name-tag {
+            position: fixed;
+            -webkit-transform: translate(-50%, -100%);
+            transform: translate(-50%, -100%);
+            pointer-events: none;
+            z-index: 5;
+            white-space: nowrap;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+        }
+
+        /* Joystick responsif untuk layar HP kecil (360px seperti Redmi 5) */
+        .joystick-base {
+            width: 96px;
+            height: 96px;
+            border-radius: 9999px;
+            background: rgba(255,255,255,0.22);
+            border: 3px solid rgba(255,255,255,0.55);
+            position: relative;
+            touch-action: none;
+        }
+        .joystick-knob {
+            width: 40px;
+            height: 40px;
+            border-radius: 9999px;
+            background: rgba(255,255,255,0.92);
+            position: absolute;
+            top: 25px;
+            left: 25px;
+            pointer-events: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+        }
+        @media (min-width: 640px) {
+            .joystick-base { width: 112px; height: 112px; }
+            .joystick-knob { width: 46px; height: 46px; top: 30px; left: 30px; }
+        }
+        /* Scroll mulus untuk modal/panel di HP lama */
+        .overflow-y-auto {
+            -webkit-overflow-scrolling: touch;
+        }
+        /* Fallback modal centering */
+        .modal-backdrop {
+            position: fixed;
+            top: 0; right: 0; bottom: 0; left: 0;
+            background: rgba(0,0,0,0.55);
+        }
+        /* Tombol jump aman untuk layar kecil */
+        #btn-jump {
+            touch-action: manipulation;
+        }
     </style>
 </head>
 <body class="bg-sky-300 text-slate-800">
@@ -26,30 +116,30 @@
     <div id="name-tags-container"></div>
 
     <!-- Toast Notifikasi -->
-    <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden px-5 py-2.5 rounded-2xl text-white font-bold shadow-xl text-sm text-center"></div>
+    <div id="toast-box" style="transform: translateX(-50%); -webkit-transform: translateX(-50%);" class="fixed top-4 left-1/2 z-[100] hidden px-4 py-2 rounded-2xl text-white font-bold shadow-xl text-xs sm:text-sm text-center max-w-[90vw]"></div>
 
     <!-- Tombol Musik Global -->
-    <button id="music-toggle-btn" onclick="toggleMusic()" class="fixed top-4 right-4 z-[90] bg-white/90 hover:bg-white text-slate-800 px-3.5 py-2 rounded-2xl font-bold text-xs shadow-lg border-2 border-slate-200 flex items-center gap-1.5">
-        <span id="music-icon">🔇</span> <span id="music-label">Musik</span>
+    <button id="music-toggle-btn" onclick="toggleMusic()" class="fixed top-3 right-3 sm:top-4 sm:right-4 z-[90] bg-white/90 hover:bg-white text-slate-800 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl font-bold text-xs shadow-lg border-2 border-slate-200 flex items-center gap-1.5">
+        <span id="music-icon">🔇</span> <span id="music-label" class="hidden sm:inline">Musik</span>
     </button>
 
     <!-- 1. LANDING SCREEN -->
-    <div id="screen-landing" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-b from-sky-400 via-emerald-300 to-emerald-600">
-        <div class="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-10 max-w-lg w-full text-center shadow-2xl border-4 border-white">
-            <div class="inline-flex items-center gap-2 bg-amber-100 text-amber-800 px-4 py-1.5 rounded-full text-xs font-bold mb-3 border border-amber-300">
+    <div id="screen-landing" class="full-screen-layer z-50 flex items-center justify-center p-3 sm:p-4 bg-gradient-to-b from-sky-400 via-emerald-300 to-emerald-600 overflow-y-auto">
+        <div class="bg-white/95 rounded-3xl p-5 sm:p-10 max-w-lg w-full text-center shadow-2xl border-4 border-white my-auto">
+            <div class="inline-flex items-center gap-2 bg-amber-100 text-amber-800 px-3 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-bold mb-3 border border-amber-300">
                 🍄 Game Edukasi 3D Multiplayer • Kurikulum Merdeka
             </div>
-            <h1 class="font-game text-4xl sm:text-5xl font-bold text-emerald-600 drop-shadow-sm mb-2">Mushroom Hunt 3D</h1>
-            <p class="text-slate-600 text-sm sm:text-base mb-6">Jelajahi hutan berbukit bergaya Roblox, kumpulkan jamur dengan soal unik (100+ soal/mapel/kelas), dan jadilah Juara #1!</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                <button onclick="openTeacherSetup()" class="roblox-btn bg-indigo-600 hover:bg-indigo-700 text-white font-game text-xl py-4 rounded-2xl border-b-4 border-indigo-800">
+            <h1 class="font-game text-3xl sm:text-5xl font-bold text-emerald-600 drop-shadow-sm mb-2">Mushroom Hunt 3D</h1>
+            <p class="text-slate-600 text-xs sm:text-base mb-5 sm:mb-6">Jelajahi hutan berbukit bergaya Roblox, kumpulkan jamur dengan soal unik (100+ soal/mapel/kelas), dan jadilah Juara #1!</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-5 sm:mb-6">
+                <button onclick="openTeacherSetup()" class="roblox-btn bg-indigo-600 hover:bg-indigo-700 text-white font-game text-lg sm:text-xl py-3.5 sm:py-4 rounded-2xl border-b-4 border-indigo-800">
                     👩‍🏫 Guru
                 </button>
-                <button onclick="openStudentJoin()" class="roblox-btn bg-emerald-500 hover:bg-emerald-600 text-white font-game text-xl py-4 rounded-2xl border-b-4 border-emerald-700">
+                <button onclick="openStudentJoin()" class="roblox-btn bg-emerald-500 hover:bg-emerald-600 text-white font-game text-lg sm:text-xl py-3.5 sm:py-4 rounded-2xl border-b-4 border-emerald-700">
                     🧑‍🎓 Siswa
                 </button>
             </div>
-            <div class="bg-slate-50 rounded-2xl p-3 text-left text-xs text-slate-600 space-y-1 border border-slate-200">
+            <div class="bg-slate-50 rounded-2xl p-3 text-left text-[11px] sm:text-xs text-slate-600 space-y-1 border border-slate-200">
                 <div class="font-bold text-slate-700">💡 Tips Uji Coba Multiplayer:</div>
                 <div>Buka halaman ini di <b>2 tab browser</b> (1 tab Guru untuk laporan room & skor, 1 tab Siswa untuk masuk room & menekan tombol Mulai Permainan).</div>
             </div>
@@ -57,11 +147,11 @@
     </div>
 
     <!-- 2A. SETUP ROOM GURU -->
-    <div id="screen-teacher-setup" class="hidden fixed inset-0 z-50 overflow-y-auto bg-gradient-to-br from-indigo-600 to-sky-500 p-3 sm:p-6">
-        <div class="max-w-4xl mx-auto bg-white rounded-3xl p-5 sm:p-8 shadow-2xl border-4 border-indigo-100 my-4">
+    <div id="screen-teacher-setup" class="hidden full-screen-layer z-50 overflow-y-auto bg-gradient-to-br from-indigo-600 to-sky-500 p-3 sm:p-6">
+        <div class="max-w-4xl mx-auto bg-white rounded-3xl p-4 sm:p-8 shadow-2xl border-4 border-indigo-100 my-4">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
                 <div>
-                    <h2 class="font-game text-2xl sm:text-3xl font-bold text-indigo-700">Dashboard Pembuatan Room</h2>
+                    <h2 class="font-game text-xl sm:text-3xl font-bold text-indigo-700">Dashboard Pembuatan Room</h2>
                     <p class="text-xs sm:text-sm text-slate-500">Atur kode room, durasi, kisi-kisi, dan bank soal Kurikulum Merdeka (100+ soal/mapel/kelas).</p>
                 </div>
                 <button onclick="showScreen('screen-landing')" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl text-slate-600">← Kembali</button>
@@ -94,9 +184,9 @@
                     <label class="block text-xs font-bold text-amber-950">🌐 Sinkronisasi Lintas Browser (Gratis: Apps Script / Firebase RTDB)</label>
                     <span id="cloud-sync-status" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">Lokal (1 Browser)</span>
                 </div>
-                <div class="flex gap-2">
+                <div class="flex flex-col sm:flex-row gap-2">
                     <input id="cloud-db-url" type="url" placeholder="https://script.google.com/macros/s/.../exec atau https://...-rtdb.firebaseio.com" class="w-full border-2 border-amber-200 rounded-xl px-3 py-2 text-xs bg-white">
-                    <button onclick="saveCloudConfig()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 rounded-xl text-xs font-bold whitespace-nowrap">Simpan Sync</button>
+                    <button onclick="saveCloudConfig()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap">Simpan Sync</button>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" onclick="toggleAppsScriptGuide()" class="text-[11px] font-bold text-indigo-700 underline">
@@ -189,17 +279,17 @@ function doPost(e) {
                 <div id="question-list" class="max-h-56 overflow-y-auto space-y-2 pr-1"></div>
             </div>
 
-            <button onclick="openTeacherDashboard()" class="roblox-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-game text-xl py-4 rounded-2xl border-b-4 border-emerald-700">
+            <button onclick="openTeacherDashboard()" class="roblox-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-game text-lg sm:text-xl py-4 rounded-2xl border-b-4 border-emerald-700">
                 🚀 Buka Laporan Room Guru
             </button>
         </div>
     </div>
 
     <!-- Modal Tambah Soal Manual -->
-    <div id="modal-add-q" class="hidden fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl p-5 sm:p-6 max-w-lg w-full shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
+    <div id="modal-add-q" class="hidden modal-backdrop z-[80] flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl p-4 sm:p-6 max-w-lg w-full shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
             <h3 class="font-game text-xl font-bold text-indigo-700">Tambah Soal Baru</h3>
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <select id="mq-diff" class="border-2 rounded-xl px-3 py-2 text-sm font-bold">
                     <option value="easy">Mudah (5 Poin)</option>
                     <option value="medium">Sedang (10 Poin)</option>
@@ -208,7 +298,7 @@ function doPost(e) {
                 <input id="mq-ind" type="text" placeholder="Indikator/Kisi-kisi" class="border-2 rounded-xl px-3 py-2 text-sm">
             </div>
             <textarea id="mq-text" rows="2" placeholder="Pertanyaan..." class="w-full border-2 rounded-xl px-3 py-2 text-sm"></textarea>
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input id="mq-a" type="text" placeholder="Pilihan A" class="border-2 rounded-xl px-3 py-2 text-sm">
                 <input id="mq-b" type="text" placeholder="Pilihan B" class="border-2 rounded-xl px-3 py-2 text-sm">
                 <input id="mq-c" type="text" placeholder="Pilihan C" class="border-2 rounded-xl px-3 py-2 text-sm">
@@ -229,20 +319,20 @@ function doPost(e) {
     </div>
 
     <!-- 2B. DASHBOARD LAPORAN ROOM GURU -->
-    <div id="screen-teacher-dash" class="hidden fixed inset-0 z-50 overflow-y-auto bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-800 p-4 text-white">
+    <div id="screen-teacher-dash" class="hidden full-screen-layer z-50 overflow-y-auto bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-800 p-3 sm:p-4 text-white">
         <div class="max-w-5xl mx-auto space-y-4 my-4">
-            <div class="bg-white/10 backdrop-blur-md rounded-3xl p-5 border border-white/20 flex flex-wrap items-center justify-between gap-4">
+            <div class="bg-white/10 rounded-3xl p-4 sm:p-5 border border-white/20 flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <div class="text-xs text-indigo-200 font-bold uppercase">Kode Room Aktif</div>
                     <div class="flex items-center gap-3">
-                        <span id="dash-room-code" class="font-game text-4xl tracking-widest text-amber-300">----</span>
+                        <span id="dash-room-code" class="font-game text-3xl sm:text-4xl tracking-widest text-amber-300">----</span>
                         <button onclick="copyRoomCode()" class="bg-white/20 hover:bg-white/30 px-3 py-1 rounded-xl text-xs font-bold">Copy</button>
                     </div>
                     <div id="dash-meta" class="text-xs text-indigo-100 mt-1"></div>
                 </div>
                 <div class="text-center">
                     <div class="text-xs text-indigo-200 font-bold">TIMER PERMAINAN</div>
-                    <div id="dash-timer" class="font-game text-4xl text-emerald-300">05:00</div>
+                    <div id="dash-timer" class="font-game text-3xl sm:text-4xl text-emerald-300">05:00</div>
                     <div id="dash-status" class="text-[11px] font-bold text-amber-300 mt-0.5">Menunggu Siswa Menekan "Mulai Permainan"...</div>
                 </div>
                 <div class="flex flex-wrap gap-2">
@@ -270,8 +360,8 @@ function doPost(e) {
                 </div>
             </div>
 
-            <div class="bg-white/10 backdrop-blur-md rounded-3xl p-5 border border-white/20">
-                <h3 class="font-game text-xl mb-3">📊 Laporan Real-Time Siswa & Skor Perolehan</h3>
+            <div class="bg-white/10 rounded-3xl p-4 sm:p-5 border border-white/20">
+                <h3 class="font-game text-lg sm:text-xl mb-3">📊 Laporan Real-Time Siswa & Skor Perolehan</h3>
                 <div id="teacher-roster-banner" class="hidden mb-3 px-4 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-300/40 text-emerald-200 text-xs font-bold"></div>
                 <div id="teacher-leaderboard" class="space-y-2 text-sm">
                     <div class="text-center text-indigo-200 py-8">Belum ada siswa yang masuk. Bagikan kode room di atas!</div>
@@ -281,10 +371,10 @@ function doPost(e) {
     </div>
 
     <!-- 3A. FORM MASUK SISWA -->
-    <div id="screen-student-join" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-b from-emerald-400 to-teal-600">
-        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border-4 border-white space-y-4">
+    <div id="screen-student-join" class="hidden full-screen-layer z-50 flex items-center justify-center p-3 sm:p-4 bg-gradient-to-b from-emerald-400 to-teal-600 overflow-y-auto">
+        <div class="bg-white rounded-3xl p-5 sm:p-8 max-w-md w-full shadow-2xl border-4 border-white space-y-4 my-auto">
             <div class="flex items-center justify-between">
-                <h2 class="font-game text-2xl font-bold text-emerald-600">Masuk Hutan 3D</h2>
+                <h2 class="font-game text-xl sm:text-2xl font-bold text-emerald-600">Masuk Hutan 3D</h2>
                 <button onclick="showScreen('screen-landing')" class="text-xs font-bold bg-slate-100 px-3 py-1.5 rounded-xl text-slate-600">← Kembali</button>
             </div>
 
@@ -309,7 +399,7 @@ function doPost(e) {
             </div>
 
             <div id="student-regular-fields" class="hidden space-y-2">
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-1">Mata Pelajaran</label>
                         <select id="regular-subject" class="w-full border-2 border-emerald-200 rounded-xl px-3 py-2.5 text-sm font-semibold bg-white">
@@ -348,13 +438,13 @@ function doPost(e) {
     </div>
 
     <!-- 3B. KUSTOMISASI KARAKTER -->
-    <div id="screen-avatar" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-br from-sky-400 to-indigo-500">
-        <div class="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border-4 border-white space-y-4">
-            <h2 class="font-game text-2xl font-bold text-indigo-600 text-center">Kustomisasi Karakter</h2>
+    <div id="screen-avatar" class="hidden full-screen-layer z-50 flex items-center justify-center p-3 sm:p-4 bg-gradient-to-br from-sky-400 to-indigo-500 overflow-y-auto">
+        <div class="bg-white rounded-3xl p-5 sm:p-6 max-w-md w-full shadow-2xl border-4 border-white space-y-4 my-auto">
+            <h2 class="font-game text-xl sm:text-2xl font-bold text-indigo-600 text-center">Kustomisasi Karakter</h2>
             <div id="avatar-room-info" class="bg-indigo-50 text-indigo-800 text-xs font-bold p-3 rounded-2xl text-center"></div>
 
             <div class="flex justify-center py-2">
-                <div class="relative flex flex-col items-center bg-sky-100 rounded-2xl px-10 py-4 border-2 border-sky-200">
+                <div class="relative flex flex-col items-center bg-sky-100 rounded-2xl px-8 sm:px-10 py-3 sm:py-4 border-2 border-sky-200">
                     <div id="preview-hat" class="w-14 h-4 rounded-t-md bg-yellow-400 border-2 border-slate-800/20"></div>
                     <div id="preview-head" class="w-12 h-11 bg-amber-200 rounded-sm border-2 border-slate-800/20 flex items-center justify-center gap-2">
                         <div class="w-1.5 h-1.5 bg-slate-800 rounded-full"></div>
@@ -375,7 +465,7 @@ function doPost(e) {
             <div class="space-y-3">
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Warna Baju (Torso)</label>
-                    <div class="flex gap-2">
+                    <div class="flex flex-wrap gap-2">
                         <button onclick="setAvatarColor('shirt', '#ef4444')" class="w-9 h-9 rounded-xl bg-red-500 border-2 border-slate-200"></button>
                         <button onclick="setAvatarColor('shirt', '#3b82f6')" class="w-9 h-9 rounded-xl bg-blue-500 border-2 border-slate-200"></button>
                         <button onclick="setAvatarColor('shirt', '#10b981')" class="w-9 h-9 rounded-xl bg-emerald-500 border-2 border-slate-200"></button>
@@ -385,7 +475,7 @@ function doPost(e) {
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Warna Celana</label>
-                    <div class="flex gap-2">
+                    <div class="flex flex-wrap gap-2">
                         <button onclick="setAvatarColor('pants', '#1e293b')" class="w-9 h-9 rounded-xl bg-slate-800 border-2 border-slate-200"></button>
                         <button onclick="setAvatarColor('pants', '#1d4ed8')" class="w-9 h-9 rounded-xl bg-blue-700 border-2 border-slate-200"></button>
                         <button onclick="setAvatarColor('pants', '#78350f')" class="w-9 h-9 rounded-xl bg-amber-900 border-2 border-slate-200"></button>
@@ -394,7 +484,7 @@ function doPost(e) {
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Warna Topi</label>
-                    <div class="flex gap-2">
+                    <div class="flex flex-wrap gap-2">
                         <button onclick="setAvatarColor('hat', '#facc15')" class="w-9 h-9 rounded-xl bg-yellow-400 border-2 border-slate-200"></button>
                         <button onclick="setAvatarColor('hat', '#ec4899')" class="w-9 h-9 rounded-xl bg-pink-500 border-2 border-slate-200"></button>
                         <button onclick="setAvatarColor('hat', '#0ea5e9')" class="w-9 h-9 rounded-xl bg-sky-500 border-2 border-slate-200"></button>
@@ -402,65 +492,65 @@ function doPost(e) {
                     </div>
                 </div>
             </div>
-            <button id="btn-student-start-game" onclick="enterForestGame()" class="roblox-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-game text-xl py-4 rounded-2xl border-b-4 border-emerald-700">
+            <button id="btn-student-start-game" onclick="enterForestGame()" class="roblox-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-game text-lg sm:text-xl py-3.5 sm:py-4 rounded-2xl border-b-4 border-emerald-700">
                 ▶ Mulai Permainan & Masuk Hutan!
             </button>
         </div>
     </div>
 
-    <!-- 4. HUD GAMEPLAY 3D -->
-    <div id="hud-game" class="hidden fixed inset-0 z-20 pointer-events-none">
-        <div class="flex justify-between items-start p-3 sm:p-4">
-            <div class="bg-white/90 backdrop-blur rounded-2xl px-4 py-2 shadow-lg border-2 border-emerald-200 pointer-events-auto">
-                <div class="text-[11px] font-bold text-slate-500" id="hud-room-label">ROOM</div>
-                <div class="flex items-center gap-3">
-                    <span class="font-game text-lg text-emerald-700">🍄 <span id="hud-mushrooms">0</span></span>
-                    <span class="font-game text-lg text-amber-600">⭐ <span id="hud-score">0</span></span>
+    <!-- 4. HUD GAMEPLAY 3D (Responsif untuk Redmi 5 / Layar Kecil) -->
+    <div id="hud-game" class="hidden full-screen-layer z-20 pointer-events-none">
+        <div class="flex justify-between items-start p-2.5 sm:p-4 gap-2">
+            <div class="bg-white/90 rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 shadow-lg border-2 border-emerald-200 pointer-events-auto max-w-[55vw]">
+                <div class="text-[10px] sm:text-[11px] font-bold text-slate-500 truncate" id="hud-room-label">ROOM</div>
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <span class="font-game text-sm sm:text-lg text-emerald-700">🍄 <span id="hud-mushrooms">0</span></span>
+                    <span class="font-game text-sm sm:text-lg text-amber-600">⭐ <span id="hud-score">0</span></span>
                 </div>
             </div>
-            <div class="bg-white/90 backdrop-blur rounded-2xl px-5 py-2 shadow-lg border-2 border-indigo-200 text-center mr-24 sm:mr-28">
-                <div class="text-[10px] font-bold text-slate-500" id="hud-timer-status">WAKTU</div>
-                <div class="font-game text-xl text-indigo-700" id="hud-timer">--:--</div>
+            <div class="bg-white/90 rounded-2xl px-3 py-1.5 sm:px-5 sm:py-2 shadow-lg border-2 border-indigo-200 text-center mr-11 sm:mr-28">
+                <div class="text-[9px] sm:text-[10px] font-bold text-slate-500" id="hud-timer-status">WAKTU</div>
+                <div class="font-game text-base sm:text-xl text-indigo-700" id="hud-timer">--:--</div>
             </div>
         </div>
 
-        <div class="fixed bottom-5 left-5 pointer-events-auto sm:opacity-85">
+        <div class="fixed bottom-4 left-4 sm:bottom-5 sm:left-5 pointer-events-auto sm:opacity-85">
             <div id="joystick-base" class="joystick-base">
                 <div id="joystick-knob" class="joystick-knob"></div>
             </div>
         </div>
-        <button id="btn-jump" onclick="triggerJump()" class="fixed bottom-7 right-6 pointer-events-auto roblox-btn bg-emerald-500 text-white font-game text-lg w-16 h-16 rounded-full border-4 border-white shadow-xl">
+        <button id="btn-jump" onclick="triggerJump()" ontouchstart="event.preventDefault(); triggerJump();" class="fixed bottom-5 right-4 sm:bottom-7 sm:right-6 pointer-events-auto roblox-btn bg-emerald-500 text-white font-game text-lg w-14 h-14 sm:w-16 sm:h-16 rounded-full border-4 border-white shadow-xl">
             ▲
         </button>
     </div>
 
     <!-- Modal Soal Jamur -->
-    <div id="modal-question" class="hidden fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl p-5 sm:p-6 max-w-lg w-full shadow-2xl border-4 border-emerald-200 space-y-3">
+    <div id="modal-question" class="hidden modal-backdrop z-40 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl p-4 sm:p-6 max-w-lg w-full shadow-2xl border-4 border-emerald-200 space-y-3 my-auto max-h-[92vh] overflow-y-auto">
             <div class="flex justify-between items-center gap-2">
-                <span id="q-diff-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-red-100 text-red-700">MUDAH • 5 Poin</span>
+                <span id="q-diff-badge" class="text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-700 whitespace-nowrap">MUDAH • 5 Poin</span>
                 <span id="q-ind-badge" class="text-[11px] font-bold text-slate-500 truncate">Indikator</span>
             </div>
-            <div id="q-visual" class="hidden bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center text-3xl sm:text-4xl tracking-widest leading-relaxed select-none"></div>
-            <p id="q-text" class="font-semibold text-slate-800 text-base sm:text-lg"></p>
+            <div id="q-visual" class="hidden bg-amber-50 border-2 border-amber-200 rounded-2xl p-3 sm:p-4 text-center text-2xl sm:text-4xl tracking-widest leading-relaxed select-none"></div>
+            <p id="q-text" class="font-semibold text-slate-800 text-sm sm:text-lg"></p>
             <div id="q-options" class="grid grid-cols-1 gap-2"></div>
-            <div id="q-feedback" class="hidden p-3 rounded-2xl text-sm font-semibold"></div>
-            <button id="q-close-btn" onclick="closeQuestionModal()" class="hidden w-full bg-indigo-600 text-white font-bold py-2.5 rounded-xl">Lanjut Berburu</button>
+            <div id="q-feedback" class="hidden p-3 rounded-2xl text-xs sm:text-sm font-semibold"></div>
+            <button id="q-close-btn" onclick="closeQuestionModal()" class="hidden w-full bg-indigo-600 text-white font-bold py-2.5 rounded-xl text-sm">Lanjut Berburu</button>
         </div>
     </div>
 
     <!-- 5. LAYAR AKHIR -->
-    <div id="screen-end" class="hidden fixed inset-0 z-[70] bg-gradient-to-br from-amber-400 via-orange-400 to-rose-500 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl text-center space-y-4 max-h-[90vh] overflow-y-auto">
-            <div class="text-5xl">🏆</div>
-            <h2 class="font-game text-3xl font-bold text-amber-600">Permainan Selesai!</h2>
-            <div id="end-winner-box" class="bg-amber-100 border-2 border-amber-300 rounded-2xl p-4 font-game text-xl text-amber-900"></div>
-            <div id="end-leaderboard" class="space-y-2 text-left text-sm"></div>
+    <div id="screen-end" class="hidden full-screen-layer z-[70] bg-gradient-to-br from-amber-400 via-orange-400 to-rose-500 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl p-5 sm:p-8 max-w-xl w-full shadow-2xl text-center space-y-4 max-h-[92vh] overflow-y-auto my-auto">
+            <div class="text-4xl sm:text-5xl">🏆</div>
+            <h2 class="font-game text-2xl sm:text-3xl font-bold text-amber-600">Permainan Selesai!</h2>
+            <div id="end-winner-box" class="bg-amber-100 border-2 border-amber-300 rounded-2xl p-3 sm:p-4 font-game text-base sm:text-xl text-amber-900"></div>
+            <div id="end-leaderboard" class="space-y-2 text-left text-xs sm:text-sm"></div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button onclick="returnToLandingReset()" class="roblox-btn w-full bg-indigo-600 hover:bg-indigo-700 text-white font-game text-base py-3.5 rounded-2xl border-b-4 border-indigo-800">
+                <button onclick="returnToLandingReset()" class="roblox-btn w-full bg-indigo-600 hover:bg-indigo-700 text-white font-game text-sm sm:text-base py-3.5 rounded-2xl border-b-4 border-indigo-800">
                     🏠 Kembali ke Beranda
                 </button>
-                <button onclick="restartTeacherSetup()" class="roblox-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-game text-base py-3.5 rounded-2xl border-b-4 border-emerald-700">
+                <button onclick="restartTeacherSetup()" class="roblox-btn w-full bg-emerald-500 hover:bg-emerald-600 text-white font-game text-sm sm:text-base py-3.5 rounded-2xl border-b-4 border-emerald-700">
                     🔄 Main Lagi / Room Baru
                 </button>
             </div>
@@ -468,7 +558,11 @@ function doPost(e) {
     </div>
 
     <script>
-        const bc = new BroadcastChannel('mushroom_hunt_3d_v3');
+        // Fallback aman jika browser versi lama tidak mendukung BroadcastChannel
+        const bc = (typeof BroadcastChannel !== 'undefined')
+            ? new BroadcastChannel('mushroom_hunt_3d_v3')
+            : { postMessage: function() {}, onmessage: null };
+
         const state = {
             role: null,
             mode: 'class',
@@ -683,7 +777,6 @@ function doPost(e) {
             if (effectiveSubject === 'Matematika') {
                 if (g === 'TK') {
                     const emojiSets = ['🍎', '⭐', '🍄', '🎈'];
-                    // Mayoritas soal TK berupa hitungan angka murni (penjumlahan, pengurangan, urutan/selisih angka)
                     for (let i = 1; i <= 120; i++) {
                         const mod = i % 10;
                         if (mod <= 4) {
@@ -878,7 +971,10 @@ function doPost(e) {
             joyY = 0;
             Object.keys(keys).forEach(k => { keys[k] = false; });
             const knob = document.getElementById('joystick-knob');
-            if (knob) knob.style.transform = 'translate(0,0)';
+            if (knob) {
+                knob.style.webkitTransform = 'translate(0,0)';
+                knob.style.transform = 'translate(0,0)';
+            }
             const qModal = document.getElementById('modal-question');
             if (qModal) qModal.classList.add('hidden');
             const hud = document.getElementById('hud-game');
@@ -926,7 +1022,7 @@ function doPost(e) {
         function showToast(msg, bgClass = 'bg-emerald-600') {
             const box = document.getElementById('toast-box');
             box.textContent = msg;
-            box.className = `fixed top-4 left-1/2 -translate-x-1/2 z-[100] px-5 py-2.5 rounded-2xl text-white font-bold shadow-xl text-sm text-center ${bgClass}`;
+            box.className = `fixed top-4 left-1/2 z-[100] px-4 py-2 rounded-2xl text-white font-bold shadow-xl text-xs sm:text-sm text-center max-w-[90vw] ${bgClass}`;
             box.classList.remove('hidden');
             setTimeout(() => box.classList.add('hidden'), 3000);
         }
@@ -937,21 +1033,23 @@ function doPost(e) {
             musicOn = !musicOn;
             document.getElementById('music-icon').textContent = musicOn ? '🔊' : '🔇';
             if (musicOn) {
-                Tone.start();
-                if (!musicLoop) {
-                    const synth = new Tone.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.05, release: 0.3 } }).toDestination();
-                    synth.volume.value = -16;
-                    const notes = ['C4', 'E4', 'G4', 'A4', 'G4', 'E4', 'D4', 'G4'];
-                    let idx = 0;
-                    musicLoop = new Tone.Loop(time => {
-                        synth.triggerAttackRelease(notes[idx % notes.length], '8n', time);
-                        idx++;
-                    }, '4n');
-                }
-                musicLoop.start(0);
-                Tone.Transport.start();
+                try {
+                    Tone.start();
+                    if (!musicLoop) {
+                        const synth = new Tone.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.05, release: 0.3 } }).toDestination();
+                        synth.volume.value = -16;
+                        const notes = ['C4', 'E4', 'G4', 'A4', 'G4', 'E4', 'D4', 'G4'];
+                        let idx = 0;
+                        musicLoop = new Tone.Loop(time => {
+                            synth.triggerAttackRelease(notes[idx % notes.length], '8n', time);
+                            idx++;
+                        }, '4n');
+                    }
+                    musicLoop.start(0);
+                    Tone.Transport.start();
+                } catch (e) {}
             } else {
-                Tone.Transport.stop();
+                try { Tone.Transport.stop(); } catch (e) {}
             }
         }
 
@@ -1775,10 +1873,11 @@ function doPost(e) {
             showScreen('screen-end');
         }
 
-        // ==================== THREE.JS DUNIA HUTAN 3D LUAS ====================
+        // ==================== THREE.JS DUNIA HUTAN 3D LUAS (RINGAN UNTUK HP LAMA) ====================
         let scene, camera, renderer, playerMesh;
         let playerPos = { x: 0, y: 0, z: 0 }, playerVelY = 0, playerRotY = 0, onGround = true;
         let camYaw = 0, isDragging = false, lastMouseX = 0;
+        let isTouchRotating = false, lastTouchX = 0, camTouchId = null;
         const keys = {};
         let joyX = 0, joyY = 0;
         const mushrooms = [];
@@ -1837,23 +1936,28 @@ function doPost(e) {
             usedQuestionIds = new Set();
             answeredQuestionIds = new Set();
 
+            const isLowSpec = window.innerWidth <= 768;
+
             scene = new THREE.Scene();
             scene.background = new THREE.Color(0x7dd3fc);
             scene.fog = new THREE.FogExp2(0x7dd3fc, 0.005);
 
             camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 600);
-            renderer = new THREE.WebGLRenderer({ antialias: true });
+            // Optimasi untuk HP lama (Redmi 5): matikan antialias & shadowMap pada layar mobile
+            renderer = new THREE.WebGLRenderer({ antialias: !isLowSpec, powerPreference: 'low-power' });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isLowSpec ? 1 : 2));
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.enabled = !isLowSpec;
             container.appendChild(renderer.domElement);
 
-            scene.add(new THREE.HemisphereLight(0xffffff, 0x4ade80, 0.9));
-            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            scene.add(new THREE.HemisphereLight(0xffffff, 0x4ade80, 0.95));
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.75);
             dirLight.position.set(60, 100, 40);
-            dirLight.castShadow = true;
+            dirLight.castShadow = !isLowSpec;
             scene.add(dirLight);
 
-            const groundGeo = new THREE.PlaneGeometry(500, 500, 80, 80);
+            const segments = isLowSpec ? 48 : 80;
+            const groundGeo = new THREE.PlaneGeometry(500, 500, segments, segments);
             const posAttr = groundGeo.attributes.position;
             for (let i = 0; i < posAttr.count; i++) {
                 posAttr.setZ(i, getTerrainHeight(posAttr.getX(i), -posAttr.getY(i)));
@@ -1861,7 +1965,7 @@ function doPost(e) {
             groundGeo.computeVertexNormals();
             const ground = new THREE.Mesh(groundGeo, new THREE.MeshLambertMaterial({ color: 0x4ade80, flatShading: true }));
             ground.rotation.x = -Math.PI / 2;
-            ground.receiveShadow = true;
+            ground.receiveShadow = !isLowSpec;
             scene.add(ground);
 
             const river = new THREE.Mesh(new THREE.BoxGeometry(22, 0.5, 480), new THREE.MeshLambertMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 }));
@@ -1882,12 +1986,13 @@ function doPost(e) {
                 const h = 1.6 + (i % 4) * 1.1;
                 const step = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: i % 2 === 0 ? 0x65a30d : 0xd97706 }));
                 step.position.set(px, py + h / 2, pz);
-                step.receiveShadow = true;
+                step.receiveShadow = !isLowSpec;
                 scene.add(step);
                 platforms.push({ x: px, z: pz, hw: w / 2, hd: d / 2, topY: py + h, baseY: py });
             }
 
-            for (let i = 0; i < 180; i++) {
+            const treeCount = isLowSpec ? 110 : 180;
+            for (let i = 0; i < treeCount; i++) {
                 const tx = (Math.random() - 0.5) * 320;
                 const tz = (Math.random() - 0.5) * 320;
                 if (Math.hypot(tx, tz) < 10) continue;
@@ -1898,7 +2003,8 @@ function doPost(e) {
                 leaves.position.set(tx, ty + 5.5, tz);
                 scene.add(trunk, leaves);
             }
-            for (let i = 0; i < 70; i++) {
+            const rockCount = isLowSpec ? 45 : 70;
+            for (let i = 0; i < rockCount; i++) {
                 const rx = (Math.random() - 0.5) * 310;
                 const rz = (Math.random() - 0.5) * 310;
                 const ry = getTerrainHeight(rx, rz);
@@ -1929,12 +2035,50 @@ function doPost(e) {
                     camYaw -= (e.clientX - lastMouseX) * 0.008;
                     lastMouseX = e.clientX;
                 });
-                window.addEventListener('resize', () => {
+
+                // Kontrol sentuh kamera (swipe layar kanan/canvas) untuk HP seperti Redmi 5
+                const canvasWrap = document.getElementById('game-canvas-container');
+                canvasWrap.addEventListener('touchstart', e => {
+                    if (activeMushroom || !state.started || state.ended) return;
+                    const t = e.changedTouches[0];
+                    if (t && camTouchId === null) {
+                        camTouchId = t.identifier;
+                        isTouchRotating = true;
+                        lastTouchX = t.clientX;
+                    }
+                }, { passive: true });
+                canvasWrap.addEventListener('touchmove', e => {
+                    if (!isTouchRotating) return;
+                    for (let i = 0; i < e.changedTouches.length; i++) {
+                        const t = e.changedTouches[i];
+                        if (t.identifier === camTouchId) {
+                            e.preventDefault();
+                            camYaw -= (t.clientX - lastTouchX) * 0.009;
+                            lastTouchX = t.clientX;
+                            break;
+                        }
+                    }
+                }, { passive: false });
+                const endCamTouch = e => {
+                    for (let i = 0; i < e.changedTouches.length; i++) {
+                        if (e.changedTouches[i].identifier === camTouchId) {
+                            camTouchId = null;
+                            isTouchRotating = false;
+                            break;
+                        }
+                    }
+                };
+                canvasWrap.addEventListener('touchend', endCamTouch);
+                canvasWrap.addEventListener('touchcancel', endCamTouch);
+
+                const handleResize = () => {
                     if (!camera || !renderer) return;
                     camera.aspect = window.innerWidth / window.innerHeight;
                     camera.updateProjectionMatrix();
                     renderer.setSize(window.innerWidth, window.innerHeight);
-                });
+                };
+                window.addEventListener('resize', handleResize);
+                window.addEventListener('orientationchange', () => setTimeout(handleResize, 200));
                 setupJoystick();
             }
 
@@ -1989,19 +2133,54 @@ function doPost(e) {
         function setupJoystick() {
             const base = document.getElementById('joystick-base');
             const knob = document.getElementById('joystick-knob');
-            let active = false;
+            let joyTouchId = null;
+            const maxR = 32;
             const move = (cx, cy) => {
                 const r = base.getBoundingClientRect();
                 let dx = cx - (r.left + r.width / 2);
                 let dy = cy - (r.top + r.height / 2);
                 const d = Math.hypot(dx, dy);
-                if (d > 38) { dx = dx / d * 38; dy = dy / d * 38; }
-                knob.style.transform = `translate(${dx}px, ${dy}px)`;
-                joyX = dx / 38; joyY = dy / 38;
+                if (d > maxR) { dx = dx / d * maxR; dy = dy / d * maxR; }
+                const tf = `translate(${dx}px, ${dy}px)`;
+                knob.style.webkitTransform = tf;
+                knob.style.transform = tf;
+                joyX = dx / maxR;
+                joyY = dy / maxR;
             };
-            base.addEventListener('touchstart', e => { active = true; move(e.touches[0].clientX, e.touches[0].clientY); });
-            base.addEventListener('touchmove', e => { if (active) { e.preventDefault(); move(e.touches[0].clientX, e.touches[0].clientY); } });
-            base.addEventListener('touchend', () => { active = false; joyX = 0; joyY = 0; knob.style.transform = 'translate(0,0)'; });
+            base.addEventListener('touchstart', e => {
+                e.preventDefault();
+                e.stopPropagation();
+                const t = e.changedTouches[0];
+                if (t) {
+                    joyTouchId = t.identifier;
+                    move(t.clientX, t.clientY);
+                }
+            }, { passive: false });
+            base.addEventListener('touchmove', e => {
+                e.preventDefault();
+                e.stopPropagation();
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const t = e.changedTouches[i];
+                    if (t.identifier === joyTouchId) {
+                        move(t.clientX, t.clientY);
+                        break;
+                    }
+                }
+            }, { passive: false });
+            const endJoy = e => {
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === joyTouchId) {
+                        joyTouchId = null;
+                        joyX = 0;
+                        joyY = 0;
+                        knob.style.webkitTransform = 'translate(0,0)';
+                        knob.style.transform = 'translate(0,0)';
+                        break;
+                    }
+                }
+            };
+            base.addEventListener('touchend', endJoy);
+            base.addEventListener('touchcancel', endJoy);
         }
 
         function spawnMushroom(index) {
@@ -2109,11 +2288,11 @@ function doPost(e) {
                 state.myScore += activeQuestion.points;
                 document.getElementById('hud-mushrooms').textContent = state.myMushrooms;
                 document.getElementById('hud-score').textContent = state.myScore;
-                fb.className = 'p-3 rounded-2xl text-sm font-semibold bg-emerald-100 text-emerald-800';
+                fb.className = 'p-3 rounded-2xl text-xs sm:text-sm font-semibold bg-emerald-100 text-emerald-800';
                 fb.textContent = `✅ Benar! +${activeQuestion.points} Poin. ${activeQuestion.explain || ''}`;
             } else {
                 playSound('bad');
-                fb.className = 'p-3 rounded-2xl text-sm font-semibold bg-rose-100 text-rose-800';
+                fb.className = 'p-3 rounded-2xl text-xs sm:text-sm font-semibold bg-rose-100 text-rose-800';
                 fb.textContent = `❌ Kurang tepat! Jawaban benar: ${String.fromCharCode(65 + activeQuestion.correct)}. ${activeQuestion.explain || ''}`;
             }
             const angle = Math.random() * Math.PI * 2;
@@ -2263,7 +2442,7 @@ function doPost(e) {
                     const x = (vSelf.x * 0.5 + 0.5) * window.innerWidth;
                     const y = (-vSelf.y * 0.5 + 0.5) * window.innerHeight;
                     const elSelf = document.createElement('div');
-                    elSelf.className = 'name-tag bg-emerald-600/90 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-white/60';
+                    elSelf.className = 'name-tag bg-emerald-600/90 text-white text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-white/60';
                     elSelf.style.left = `${x}px`;
                     elSelf.style.top = `${y}px`;
                     elSelf.innerText = `${state.myName} (${state.myScore})`;
@@ -2276,7 +2455,7 @@ function doPost(e) {
                     const x = (v.x * 0.5 + 0.5) * window.innerWidth;
                     const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
                     const el = document.createElement('div');
-                    el.className = 'name-tag bg-indigo-600/90 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-white/60';
+                    el.className = 'name-tag bg-indigo-600/90 text-white text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-white/60';
                     el.style.left = `${x}px`;
                     el.style.top = `${y}px`;
                     el.innerText = `${mesh.userData.name || 'Siswa'} (${mesh.userData.score || 0})`;
