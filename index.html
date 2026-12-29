@@ -178,48 +178,6 @@
                 </div>
             </div>
 
-            <!-- Sinkronisasi Lintas Browser (Gratis: Google Apps Script Web App / Firebase RTDB) -->
-            <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 mb-5 space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <label class="block text-xs font-bold text-amber-950">🌐 Sinkronisasi Lintas Browser (Gratis: Apps Script / Firebase RTDB)</label>
-                    <span id="cloud-sync-status" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">Lokal (1 Browser)</span>
-                </div>
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <input id="cloud-db-url" type="url" placeholder="https://script.google.com/macros/s/.../exec atau https://...-rtdb.firebaseio.com" class="w-full border-2 border-amber-200 rounded-xl px-3 py-2 text-xs bg-white">
-                    <button onclick="saveCloudConfig()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap">Simpan Sync</button>
-                </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="toggleAppsScriptGuide()" class="text-[11px] font-bold text-indigo-700 underline">
-                        📋 Lihat Kode Google Apps Script Gratis (pakai akun Google, tanpa kartu kredit)
-                    </button>
-                </div>
-                <pre id="apps-script-guide" class="hidden bg-slate-900 text-emerald-200 text-[10px] p-3 rounded-xl overflow-x-auto leading-relaxed">const cache = CacheService.getScriptCache();
-function doGet(e) {
-  const room = (e.parameter.room || '').toUpperCase();
-  const raw = cache.get('MH_' + room);
-  return ContentService.createTextOutput(raw || '{"config":null,"players":{}}')
-    .setMimeType(ContentService.MimeType.JSON);
-}
-function doPost(e) {
-  const body = JSON.parse(e.postData.contents || '{}');
-  const room = (body.room || '').toUpperCase();
-  const key = 'MH_' + room;
-  const cur = JSON.parse(cache.get(key) || '{"config":null,"players":{}}');
-  if (body.kind === 'config') cur.config = body.data;
-  if (body.kind === 'player' && body.data && body.data.id) cur.players[body.data.id] = body.data;
-  cache.put(key, JSON.stringify(cur), 21600);
-  return ContentService.createTextOutput('{"ok":true}').setMimeType(ContentService.MimeType.JSON);
-}</pre>
-                <div class="text-[11px] text-amber-900 space-y-1">
-                    <div>
-                        Tanpa URL cloud, sinkronisasi memakai <b>localStorage + BroadcastChannel</b> (hanya 1 browser/profil). Dengan URL <b>Google Apps Script Web App</b> (gratis pakai akun Google) atau Firebase RTDB, guru &amp; siswa di <b>browser/HP berbeda</b> bisa tersinkron.
-                    </div>
-                    <div class="bg-amber-100/80 border border-amber-300 rounded-xl p-2 text-amber-950">
-                        <b>Catatan Google Drive:</b> Link folder Google Drive (<code>drive.google.com/drive/folders/...</code>) <b>tidak bisa</b> dipakai sebagai database sinkronisasi live.
-                    </div>
-                </div>
-            </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Mata Pelajaran</label>
@@ -331,9 +289,9 @@ function doPost(e) {
                     <div id="dash-meta" class="text-xs text-indigo-100 mt-1"></div>
                 </div>
                 <div class="text-center">
-                    <div class="text-xs text-indigo-200 font-bold">TIMER PERMAINAN</div>
-                    <div id="dash-timer" class="font-game text-3xl sm:text-4xl text-emerald-300">05:00</div>
-                    <div id="dash-status" class="text-[11px] font-bold text-amber-300 mt-0.5">Menunggu Siswa Menekan "Mulai Permainan"...</div>
+                    <div class="text-xs text-indigo-200 font-bold">DURASI PER SISWA</div>
+                    <div id="dash-timer" class="font-game text-2xl sm:text-3xl text-emerald-300">05:00</div>
+                    <div id="dash-status" class="text-[11px] font-bold text-amber-300 mt-0.5">Waktu berjalan masing-masing siswa</div>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button onclick="endGameNow()" class="bg-rose-500 hover:bg-rose-600 px-4 py-3 rounded-2xl font-bold text-xs">
@@ -391,11 +349,6 @@ function doPost(e) {
             <div id="student-class-fields">
                 <label class="block text-xs font-bold text-slate-600 mb-1">Kode Room dari Guru</label>
                 <input id="student-room-input" type="text" placeholder="Contoh: AB12C" class="w-full border-2 border-emerald-200 rounded-xl px-4 py-2.5 font-game text-lg uppercase tracking-widest focus:outline-none focus:border-emerald-500">
-                <label class="block text-[11px] font-bold text-slate-500 mt-2 mb-1">URL Cloud Guru (Apps Script / Firebase RTDB, jika beda browser)</label>
-                <input id="student-cloud-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs">
-                <div id="student-cloud-hint" class="text-[10px] text-slate-500 mt-1">
-                    Link folder Google Drive tidak didukung untuk sinkronisasi skor real-time.
-                </div>
             </div>
 
             <div id="student-regular-fields" class="hidden space-y-2">
@@ -567,7 +520,7 @@ function doPost(e) {
             role: null,
             mode: 'class',
             roomCode: '',
-            cloudUrl: localStorage.getItem('mh_cloud_url') || '',
+            cloudUrl: 'https://script.google.com/macros/s/AKfycby5OKWrkSp2dDrxm9vFoT9VsBZps1ZTOWt3pCEXDyHiZHUM1x11CPSokSdZgbm58u4p/exec',
             myId: 'p_' + Math.random().toString(36).slice(2, 9),
             myName: '',
             myScore: 0,
@@ -1113,10 +1066,10 @@ function doPost(e) {
             const inp = document.getElementById('cloud-db-url');
             const raw = (inp ? inp.value : '').trim().replace(/\/+$/, '');
             if (!raw) {
-                state.cloudUrl = '';
+                state.cloudUrl = 'https://script.google.com/macros/s/AKfycby5OKWrkSp2dDrxm9vFoT9VsBZps1ZTOWt3pCEXDyHiZHUM1x11CPSokSdZgbm58u4p/exec';
                 localStorage.removeItem('mh_cloud_url');
                 updateCloudStatusBadge();
-                showToast('Kembali ke mode lokal (1 browser).', 'bg-indigo-600');
+                showToast('Menggunakan link Apps Script bawaan aplikasi.', 'bg-indigo-600');
                 return;
             }
             if (isGoogleDriveUrl(raw)) {
@@ -1163,12 +1116,12 @@ function doPost(e) {
             if (!base || !code) return null;
             try {
                 if (isAppsScriptUrl(base)) {
-                    const res = await fetch(`${base}?room=${encodeURIComponent(code)}`);
+                    const res = await fetch(`${base}?room=${encodeURIComponent(code)}&_t=${Date.now()}`, { cache: 'no-store' });
                     if (!res.ok) return null;
                     const data = await res.json();
                     return data && data.config ? data.config : null;
                 }
-                const res = await fetch(`${base}/rooms/${encodeURIComponent(code)}/config.json`);
+                const res = await fetch(`${base}/rooms/${encodeURIComponent(code)}/config.json?_t=${Date.now()}`, { cache: 'no-store' });
                 if (!res.ok) return null;
                 return await res.json();
             } catch (e) { return null; }
@@ -1200,12 +1153,12 @@ function doPost(e) {
             if (!base || !code) return null;
             try {
                 if (isAppsScriptUrl(base)) {
-                    const res = await fetch(`${base}?room=${encodeURIComponent(code)}`);
+                    const res = await fetch(`${base}?room=${encodeURIComponent(code)}&_t=${Date.now()}`, { cache: 'no-store' });
                     if (!res.ok) return null;
                     const data = await res.json();
                     return data && data.players ? data.players : null;
                 }
-                const res = await fetch(`${base}/rooms/${encodeURIComponent(code)}/players.json`);
+                const res = await fetch(`${base}/rooms/${encodeURIComponent(code)}/players.json?_t=${Date.now()}`, { cache: 'no-store' });
                 if (!res.ok) return null;
                 return await res.json();
             } catch (e) { return null; }
@@ -1219,9 +1172,6 @@ function doPost(e) {
             state.ended = false;
             state.players = {};
             if (!state.roomCode) generateRoomCode();
-            const cloudInp = document.getElementById('cloud-db-url');
-            if (cloudInp) cloudInp.value = state.cloudUrl || '';
-            updateCloudStatusBadge();
             renderQuestionList();
             showScreen('screen-teacher-setup');
         }
@@ -1410,14 +1360,24 @@ function doPost(e) {
                 const epoch = cfg.roomEpoch || state.roomEpoch || 0;
 
                 const cloudPlayers = await cloudGetPlayers(code);
-                const savedPlayers = cloudPlayers || JSON.parse(localStorage.getItem('players_' + code) || '{}');
-                if (cloudPlayers) localStorage.setItem('players_' + code, JSON.stringify(cloudPlayers));
+                const localPlayers = JSON.parse(localStorage.getItem('players_' + code) || '{}');
+                // Gabungkan data cloud & lokal agar pembaruan skor terbaru tidak hilang
+                const savedPlayers = { ...localPlayers };
+                if (cloudPlayers && typeof cloudPlayers === 'object') {
+                    Object.keys(cloudPlayers).forEach(id => {
+                        const cp = cloudPlayers[id];
+                        const lp = localPlayers[id];
+                        if (!lp || (cp.score || 0) > (lp.score || 0) || (cp.updatedAt || 0) >= (lp.updatedAt || 0)) {
+                            savedPlayers[id] = cp;
+                        }
+                    });
+                    localStorage.setItem('players_' + code, JSON.stringify(savedPlayers));
+                }
                 const prevIds = state.knownPlayerIds || new Set();
                 const newlyJoined = [];
                 const filteredPlayers = {};
                 Object.values(savedPlayers || {}).forEach(p => {
                     if (!p || !p.id || !p.name) return;
-                    if (epoch && p.roomEpoch && p.roomEpoch !== epoch) return;
                     filteredPlayers[p.id] = p;
                     if (!prevIds.has(p.id)) {
                         prevIds.add(p.id);
@@ -1429,14 +1389,7 @@ function doPost(e) {
 
                 if (cfg.started) {
                     state.started = true;
-                    if (typeof cfg.startedAt === 'number' && typeof cfg.duration === 'number') {
-                        const elapsed = Math.floor((Date.now() - cfg.startedAt) / 1000);
-                        state.timeLeft = Math.max(0, cfg.duration - elapsed);
-                    } else if (typeof cfg.timeLeft === 'number') {
-                        state.timeLeft = cfg.timeLeft;
-                    }
-                    document.getElementById('dash-status').textContent = `Sedang Berjalan (Dimulai oleh ${cfg.startedBy || 'Siswa'})`;
-                    updateTimerUI();
+                    document.getElementById('dash-status').textContent = 'Permainan Aktif (Waktu per Siswa)';
                 }
 
                 if (newlyJoined.length > 0) {
@@ -1454,28 +1407,20 @@ function doPost(e) {
 
         function syncStudentRoomFromStorage() {
             const code = (state.roomCode || '').trim().toUpperCase();
-            if (!code || state.role !== 'student' || state.mode !== 'class') return;
+            if (!code || state.role !== 'student') return;
             try {
-                const savedRoom = localStorage.getItem('room_' + code);
-                if (savedRoom) {
-                    const cfg = JSON.parse(savedRoom);
-                    if (cfg.roomEpoch) state.roomEpoch = cfg.roomEpoch;
-                    if (cfg.questions && cfg.questions.length) bankSoal = cfg.questions;
-                    if (cfg.duration) state.duration = cfg.duration;
-                    if (cfg.started && typeof cfg.startedAt === 'number') {
-                        const elapsed = Math.floor((Date.now() - cfg.startedAt) / 1000);
-                        state.timeLeft = Math.max(0, state.duration - elapsed);
-                        updateTimerUI();
-                        if (state.timeLeft <= 0 && !state.ended) {
+                if (state.mode === 'class') {
+                    const savedRoom = localStorage.getItem('room_' + code);
+                    if (savedRoom) {
+                        const cfg = JSON.parse(savedRoom);
+                        if (cfg.roomEpoch) state.roomEpoch = cfg.roomEpoch;
+                        if (cfg.questions && cfg.questions.length) bankSoal = cfg.questions;
+                        if (cfg.duration) state.duration = cfg.duration;
+                        if (cfg.ended && !state.ended) {
                             state.players = JSON.parse(localStorage.getItem('players_' + code) || '{}');
                             showEndScreen();
                             return;
                         }
-                    }
-                    if (cfg.ended && !state.ended) {
-                        state.players = JSON.parse(localStorage.getItem('players_' + code) || '{}');
-                        showEndScreen();
-                        return;
                     }
                 }
                 const savedPlayers = JSON.parse(localStorage.getItem('players_' + code) || '{}');
@@ -1488,6 +1433,25 @@ function doPost(e) {
             } catch (e) {}
         }
 
+        async function syncStudentPlayersFromCloud() {
+            const code = (state.roomCode || '').trim().toUpperCase();
+            if (!code || state.role !== 'student' || state.ended) return;
+            try {
+                const cloudPlayers = await cloudGetPlayers(code);
+                if (!cloudPlayers || typeof cloudPlayers !== 'object') return;
+                const localPlayers = JSON.parse(localStorage.getItem('players_' + code) || '{}');
+                Object.keys(cloudPlayers).forEach(id => {
+                    if (id === state.myId) return;
+                    const cp = cloudPlayers[id];
+                    if (!cp || !cp.id) return;
+                    localPlayers[id] = cp;
+                    state.players[id] = cp;
+                    updateRemotePlayerMesh(cp);
+                });
+                localStorage.setItem('players_' + code, JSON.stringify(localPlayers));
+            } catch (e) {}
+        }
+
         function startRoomPolling() {
             if (window.roomPollTimer) clearInterval(window.roomPollTimer);
             if (state.role === 'teacher') {
@@ -1495,6 +1459,7 @@ function doPost(e) {
                 syncTeacherPlayersFromStorage();
             } else if (state.role === 'student') {
                 syncStudentRoomFromStorage();
+                syncStudentPlayersFromCloud();
             }
 
             let tickCount = 0;
@@ -1506,6 +1471,7 @@ function doPost(e) {
                     syncTeacherPlayersFromStorage();
                 } else if (state.role === 'student') {
                     syncStudentRoomFromStorage();
+                    if (tickCount % 2 === 0) syncStudentPlayersFromCloud();
                 }
             }, 350);
         }
@@ -1595,7 +1561,12 @@ function doPost(e) {
             const m = String(Math.floor(Math.max(0, state.timeLeft) / 60)).padStart(2, '0');
             const s = String(Math.max(0, state.timeLeft) % 60).padStart(2, '0');
             const str = `${m}:${s}`;
-            document.getElementById('dash-timer').textContent = str;
+            const dashEl = document.getElementById('dash-timer');
+            if (dashEl) {
+                const dm = String(Math.floor(Math.max(0, state.duration || 0) / 60)).padStart(2, '0');
+                const ds = String(Math.max(0, state.duration || 0) % 60).padStart(2, '0');
+                dashEl.textContent = `${dm}:${ds}`;
+            }
             document.getElementById('hud-timer').textContent = str;
         }
 
@@ -1636,8 +1607,6 @@ function doPost(e) {
             state.ended = false;
             state.myScore = 0;
             state.myMushrooms = 0;
-            const inp = document.getElementById('student-cloud-url');
-            if (inp && state.cloudUrl && !inp.value) inp.value = state.cloudUrl;
             showScreen('screen-student-join');
         }
 
@@ -1666,21 +1635,13 @@ function doPost(e) {
             if (state.mode === 'class') {
                 const code = document.getElementById('student-room-input').value.trim().toUpperCase();
                 if (!code) return showToast('Masukkan Kode Room dari Guru!', 'bg-red-500');
-                const studentCloudInp = document.getElementById('student-cloud-url');
-                if (studentCloudInp && studentCloudInp.value.trim()) {
-                    const rawCloud = studentCloudInp.value.trim().replace(/\/+$/, '');
-                    if (isGoogleDriveUrl(rawCloud)) {
-                        return showToast('Link folder Google Drive tidak bisa dipakai untuk sync room! Kosongkan atau pakai Apps Script / Firebase.', 'bg-rose-600');
-                    }
-                    state.cloudUrl = normalizeCloudUrl(rawCloud);
-                    if (state.cloudUrl) localStorage.setItem('mh_cloud_url', state.cloudUrl);
-                }
                 let cfg = readRoomConfig(code);
                 if (!cfg && normalizeCloudUrl(state.cloudUrl)) {
                     cfg = await cloudGetRoom(code);
                     if (cfg) writeRoomConfig(code, cfg);
                 }
-                if (!cfg) return showToast('Kode room tidak ditemukan! Pastikan pakai URL Apps Script / Firebase jika beda browser.', 'bg-red-500');
+                if (!cfg) return showToast('Kode room tidak ditemukan! Pastikan kode room benar.', 'bg-red-500');
+                state.roomCode = code;
                 bankSoal = cfg.questions && cfg.questions.length ? cfg.questions : getBankFor('Matematika', 5);
                 state.started = !!cfg.started;
                 state.ended = false;
@@ -1760,28 +1721,26 @@ function doPost(e) {
                     const rawCfg = localStorage.getItem('room_' + code);
                     const cfg = rawCfg ? JSON.parse(rawCfg) : {};
                     if (!cfg.started) {
-                        const startedAt = Date.now();
                         cfg.roomCode = code;
-                        cfg.roomEpoch = cfg.roomEpoch || state.roomEpoch || startedAt;
+                        cfg.roomEpoch = cfg.roomEpoch || state.roomEpoch || Date.now();
                         cfg.started = true;
-                        cfg.startedAt = startedAt;
-                        cfg.startedBy = state.myName;
                         cfg.duration = cfg.duration || state.duration || 300;
                         cfg.questions = (cfg.questions && cfg.questions.length) ? cfg.questions : bankSoal;
                         localStorage.setItem('room_' + code, JSON.stringify(cfg));
                         cloudPutRoom(code, cfg);
-                        bc.postMessage({ type: 'START_GAME', roomCode: code, roomEpoch: cfg.roomEpoch, startedAt, startedBy: state.myName });
                     }
-                    state.duration = cfg.duration || state.duration || 300;
-                    state.started = true;
-                    state.timeLeft = Math.max(0, state.duration - Math.floor((Date.now() - cfg.startedAt) / 1000));
+                    state.duration = Number(cfg.duration) || Number(state.duration) || 300;
                 } catch (e) {
-                    state.started = true;
+                    state.duration = Number(state.duration) || 300;
                 }
+                state.started = true;
+                state.startedAt = Date.now();
+                state.timeLeft = state.duration;
             } else {
                 const durEl = document.getElementById('regular-duration');
                 state.duration = durEl ? (parseInt(durEl.value, 10) || state.duration || 300) : (state.duration || 300);
                 state.timeLeft = state.duration;
+                state.startedAt = Date.now();
                 state.started = true;
             }
 
@@ -1790,10 +1749,20 @@ function doPost(e) {
             timerInterval = setInterval(() => {
                 if (state.ended) return;
                 if (state.mode === 'regular') {
-                    state.timeLeft--;
+                    state.timeLeft = Math.max(0, state.timeLeft - 1);
                     updateTimerUI();
                     if (state.timeLeft <= 0) { clearInterval(timerInterval); showEndScreen(); }
                 } else {
+                    if (state.started && state.startedAt) {
+                        const elapsed = Math.floor((Date.now() - state.startedAt) / 1000);
+                        state.timeLeft = Math.max(0, state.duration - elapsed);
+                        updateTimerUI();
+                        if (state.timeLeft <= 0) {
+                            clearInterval(timerInterval);
+                            showEndScreen();
+                            return;
+                        }
+                    }
                     syncStudentRoomFromStorage();
                 }
             }, 500);
@@ -1808,7 +1777,7 @@ function doPost(e) {
                 if (state.mode === 'class') cloudPutPlayer(code, me);
             } catch (e) {}
             bc.postMessage({ type: 'PLAYER_SYNC', roomCode: code, player: me });
-            if (state.mode === 'class') startRoomPolling();
+            if (state.mode === 'class' || state.mode === 'regular') startRoomPolling();
         }
 
         bc.onmessage = (e) => {
@@ -1816,15 +1785,6 @@ function doPost(e) {
             if (!d || (d.roomCode || '').toUpperCase() !== (state.roomCode || '').toUpperCase()) return;
             if (d.type === 'ROOM_CONFIG' && state.role === 'student' && state.mode === 'class') {
                 syncStudentRoomFromStorage();
-            }
-            if (d.type === 'START_GAME' && state.role === 'student') {
-                state.started = true;
-                if (typeof d.startedAt === 'number') {
-                    const dur = state.duration || 300;
-                    state.timeLeft = Math.max(0, dur - Math.floor((Date.now() - d.startedAt) / 1000));
-                }
-                updateTimerUI();
-                showToast(`Permainan dimulai oleh ${d.startedBy || 'Siswa'}!`, 'bg-emerald-600');
             }
             if (d.type === 'END_GAME') {
                 if (d.players) state.players = d.players;
@@ -2229,15 +2189,22 @@ function doPost(e) {
 
         function updateRemotePlayerMesh(p) {
             if (!scene) return;
+            const py = typeof p.y === 'number' ? p.y : getTerrainHeight(p.x, p.z);
             if (!remoteMeshes[p.id]) {
                 remoteMeshes[p.id] = createBlockAvatar(p.avatar || {});
+                remoteMeshes[p.id].position.set(p.x, py, p.z);
+                remoteMeshes[p.id].rotation.y = p.rotY || 0;
                 scene.add(remoteMeshes[p.id]);
             }
             const m = remoteMeshes[p.id];
-            const py = typeof p.y === 'number' ? p.y : getTerrainHeight(p.x, p.z);
-            m.position.set(p.x, py, p.z);
-            m.rotation.y = p.rotY || 0;
-            m.userData = { name: p.name, score: p.score || 0 };
+            m.userData = {
+                name: p.name,
+                score: p.score || 0,
+                targetX: p.x,
+                targetY: py,
+                targetZ: p.z,
+                targetRotY: p.rotY || 0
+            };
         }
 
         function triggerJump() {
@@ -2290,6 +2257,17 @@ function doPost(e) {
                 document.getElementById('hud-score').textContent = state.myScore;
                 fb.className = 'p-3 rounded-2xl text-xs sm:text-sm font-semibold bg-emerald-100 text-emerald-800';
                 fb.textContent = `✅ Benar! +${activeQuestion.points} Poin. ${activeQuestion.explain || ''}`;
+                // Sinkronisasi skor langsung ke Guru/Room (lokal + cloud) tanpa menunggu interval
+                const me = { id: state.myId, name: state.myName, roomEpoch: state.roomEpoch || 0, score: state.myScore, mushrooms: state.myMushrooms, x: playerPos.x, y: playerPos.y, z: playerPos.z, rotY: playerRotY, avatar: state.avatar, updatedAt: Date.now() };
+                state.players[state.myId] = me;
+                try {
+                    const code = (state.roomCode || '').trim().toUpperCase();
+                    const allP = JSON.parse(localStorage.getItem('players_' + code) || '{}');
+                    allP[state.myId] = me;
+                    localStorage.setItem('players_' + code, JSON.stringify(allP));
+                    cloudPutPlayer(code, me);
+                    bc.postMessage({ type: 'PLAYER_SYNC', roomCode: code, player: me });
+                } catch (e) {}
             } else {
                 playSound('bad');
                 fb.className = 'p-3 rounded-2xl text-xs sm:text-sm font-semibold bg-rose-100 text-rose-800';
@@ -2420,19 +2398,33 @@ function doPost(e) {
             const now = Date.now();
             if (now - lastSync > 180) {
                 lastSync = now;
-                const me = { id: state.myId, name: state.myName, roomEpoch: state.roomEpoch || 0, score: state.myScore, mushrooms: state.myMushrooms, x: playerPos.x, y: playerPos.y, z: playerPos.z, rotY: playerRotY, avatar: state.avatar };
+                const me = { id: state.myId, name: state.myName, roomEpoch: state.roomEpoch || 0, score: state.myScore, mushrooms: state.myMushrooms, x: playerPos.x, y: playerPos.y, z: playerPos.z, rotY: playerRotY, avatar: state.avatar, updatedAt: now };
                 try {
                     const code = (state.roomCode || '').trim().toUpperCase();
                     const allP = JSON.parse(localStorage.getItem('players_' + code) || '{}');
                     allP[state.myId] = me;
                     localStorage.setItem('players_' + code, JSON.stringify(allP));
-                    if (state.mode === 'class' && now - lastCloudSync > 1500) {
+                    if (now - lastCloudSync > 500) {
                         lastCloudSync = now;
                         cloudPutPlayer(code, me);
                     }
                 } catch (e) {}
                 bc.postMessage({ type: 'PLAYER_SYNC', roomCode: state.roomCode, player: me });
             }
+
+            // Interpolasi (smoothing) posisi & rotasi karakter teman agar bergerak mulus
+            Object.values(remoteMeshes).forEach(mesh => {
+                const ud = mesh.userData;
+                if (typeof ud.targetX === 'number') {
+                    mesh.position.x += (ud.targetX - mesh.position.x) * 0.2;
+                    mesh.position.y += (ud.targetY - mesh.position.y) * 0.2;
+                    mesh.position.z += (ud.targetZ - mesh.position.z) * 0.2;
+                    let diff = (ud.targetRotY || 0) - mesh.rotation.y;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    mesh.rotation.y += diff * 0.2;
+                }
+            });
 
             const tagBox = document.getElementById('name-tags-container');
             tagBox.innerHTML = '';
