@@ -7,6 +7,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+    <!-- Library SheetJS untuk baca/tulis file Excel (.xlsx / .xls) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         html, body {
@@ -143,6 +145,23 @@
                 <div class="font-bold text-slate-700">💡 Tips Uji Coba Multiplayer:</div>
                 <div>Buka halaman ini di <b>2 tab browser</b> (1 tab Guru untuk laporan room & skor, 1 tab Siswa untuk masuk room & menekan tombol Mulai Permainan).</div>
             </div>
+            <div id="app-copyright-lock" data-cp-hash="15c0c988" class="mt-4 pt-2 border-t border-slate-200 text-[11px] font-semibold text-slate-500"></div>
+        </div>
+    </div>
+
+    <!-- Layar Kunci Integritas Hak Cipta (muncul jika hak cipta diubah) -->
+    <div id="copyright-guard-overlay" class="hidden full-screen-layer z-[200] flex items-center justify-center p-4 bg-slate-950/95 text-white">
+        <div class="bg-slate-900 border-2 border-rose-500/70 rounded-3xl p-6 max-w-sm w-full text-center space-y-4 shadow-2xl">
+            <div class="text-4xl">🔒</div>
+            <h2 class="font-game text-xl font-bold text-rose-400">Hak Cipta Terdeteksi Diubah</h2>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Atribut hak cipta <b>Dila Padilah dengan bantuan Gemini (2026)</b> tidak sesuai. Aplikasi dikunci. Masukkan PIN otorisasi untuk membuka akses.
+            </p>
+            <input id="cp-pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="Masukkan PIN" class="w-full text-center font-game text-lg tracking-widest bg-slate-800 border-2 border-slate-600 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-amber-400">
+            <div id="cp-pin-error" class="hidden text-xs font-bold text-rose-400">PIN salah! Akses tetap dikunci.</div>
+            <button onclick="verifyCopyrightPin()" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-game text-base py-3 rounded-xl font-bold">
+                Buka Kunci Aplikasi
+            </button>
         </div>
     </div>
 
@@ -199,10 +218,10 @@
                     <h3 class="font-game text-lg font-bold text-slate-800">📚 Bank Soal (<span id="q-count-label">0</span> Soal)</h3>
                     <div class="flex flex-wrap gap-2">
                         <button onclick="toggleBankPicker()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl">📖 Bank Soal 100+</button>
-                        <button onclick="downloadCSVTemplate()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl">⬇️ Template Excel/CSV</button>
+                        <button onclick="downloadExcelTemplate()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl">⬇️ Template Excel (.xlsx)</button>
                         <label class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer">
-                            ⬆️ Upload CSV
-                            <input type="file" id="csv-upload-input" accept=".csv,.txt,text/csv,application/vnd.ms-excel" class="hidden" onchange="handleCSVUpload(event)">
+                            ⬆️ Upload Excel
+                            <input type="file" id="excel-upload-input" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="hidden" onchange="handleExcelUpload(event)">
                         </label>
                         <button onclick="openAddQuestionModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl">➕ Tambah</button>
                     </div>
@@ -603,79 +622,228 @@
                 : {
                     Matematika: [
                         (n) => {
-                            const base = 120 + n;
-                            const sub = 20 + (n % 17);
-                            const add = 10 + (n % 9);
-                            const ans = base - sub + add;
-                            const opts = [String(ans), String(base - sub), String(base + add), String(ans - 5)];
+                            const gNum = Number(grade) || 1;
+                            if (gNum === 1) {
+                                const a = ((n * 3) % 12) + 1;
+                                const b = ((n * 5) % 8) + 1;
+                                const sum = a + b;
+                                const opts = [String(sum), String(sum + 1), String(Math.max(1, sum - 1)), String(sum + 2)];
+                                const rot = n % 4;
+                                const ordered = opts.map((_, i) => opts[(i + rot) % opts.length]);
+                                return {
+                                    diff: 'easy',
+                                    points: 5,
+                                    indicator: `KM Matematika Kls 1 • Penjumlahan #${n}`,
+                                    text: `[Kls 1] Berapakah hasil dari ${a} + ${b}? (Soal #${n})`,
+                                    options: ordered,
+                                    correct: ordered.indexOf(String(sum)),
+                                    explain: `${a} + ${b} = ${sum}.`
+                                };
+                            }
+                            if (gNum === 2) {
+                                const pul = ((n % 7) + 2) * 10;
+                                const sat = (n % 9) + 1;
+                                const bil = pul + sat;
+                                const opts = [`${pul} puluhan + ${sat} satuan`, `${sat} puluhan + ${pul} satuan`, `${pul + 10} puluhan`, `${bil} satuan`];
+                                const rot = n % 4;
+                                const ordered = opts.map((_, i) => opts[(i + rot) % opts.length]);
+                                return {
+                                    diff: 'easy',
+                                    points: 5,
+                                    indicator: `KM Matematika Kls 2 • Nilai Tempat #${n}`,
+                                    text: `[Kls 2] Uraian nilai tempat bilangan ${bil} adalah... (Soal #${n})`,
+                                    options: ordered,
+                                    correct: ordered.indexOf(`${pul} puluhan + ${sat} satuan`),
+                                    explain: `${bil} terdiri dari ${pul} puluhan dan ${sat} satuan.`
+                                };
+                            }
+                            if (gNum === 3) {
+                                const penyebut = (n % 3) === 0 ? 4 : 2;
+                                const sisi = 4 + (n % 8);
+                                const kel = 4 * sisi;
+                                const opts = [`${kel} cm`, `${sisi * sisi} cm`, `${kel + 4} cm`, `${sisi * 2} cm`];
+                                const rot = n % 4;
+                                const ordered = opts.map((_, i) => opts[(i + rot) % opts.length]);
+                                return {
+                                    diff: 'medium',
+                                    points: 10,
+                                    indicator: `KM Matematika Kls 3 • Keliling & Pecahan 1/${penyebut} #${n}`,
+                                    text: `[Kls 3] Keliling persegi dengan sisi ${sisi} cm adalah... (Soal #${n})`,
+                                    options: ordered,
+                                    correct: ordered.indexOf(`${kel} cm`),
+                                    explain: `Keliling persegi = 4 × ${sisi} = ${kel} cm.`
+                                };
+                            }
+                            if (gNum === 4) {
+                                const p = 8 + (n % 10);
+                                const l = 4 + (n % 6);
+                                const luas = p * l;
+                                const opts = [`${luas} cm²`, `${2 * (p + l)} cm²`, `${p + l} cm²`, `${luas + p} cm²`];
+                                const rot = n % 4;
+                                const ordered = opts.map((_, i) => opts[(i + rot) % opts.length]);
+                                return {
+                                    diff: 'medium',
+                                    points: 10,
+                                    indicator: `KM Matematika Kls 4 • Luas, Keliling & Sudut #${n}`,
+                                    text: `[Kls 4] Luas persegi panjang berukuran ${p} cm × ${l} cm adalah... (Soal #${n})`,
+                                    options: ordered,
+                                    correct: ordered.indexOf(`${luas} cm²`),
+                                    explain: `Luas = ${p} × ${l} = ${luas} cm².`
+                                };
+                            }
+                            if (gNum === 5) {
+                                const s = 3 + (n % 6);
+                                const vol = s * s * s;
+                                const opts = [`${vol} cm³`, `${s * s} cm³`, `${s * 6} cm³`, `${vol + s} cm³`];
+                                const rot = n % 4;
+                                const ordered = opts.map((_, i) => opts[(i + rot) % opts.length]);
+                                return {
+                                    diff: 'medium',
+                                    points: 10,
+                                    indicator: `KM Matematika Kls 5 • KPK/FPB & Volume #${n}`,
+                                    text: `[Kls 5] Volume kubus dengan panjang rusuk ${s} cm adalah... (Soal #${n})`,
+                                    options: ordered,
+                                    correct: ordered.indexOf(`${vol} cm³`),
+                                    explain: `Volume kubus = ${s}³ = ${vol} cm³.`
+                                };
+                            }
+                            const a = -((n % 10) + 1);
+                            const b = (n % 9) + 3;
+                            const ans = a + b;
+                            const opts = [String(ans), String(a - b), String(-ans), String(b)];
                             const rot = n % 4;
-                            const ordered = opts.map((_, i) => opts[(i + rot) % opts.length]);
-                            return {
-                                diff: 'easy',
-                                points: 5,
-                                indicator: `KM Matematika ${gLabel} • Berhitung #${n}`,
-                                text: `Hitung selisih (${base} - ${sub}) lalu tambah ${add}.`,
-                                options: ordered,
-                                correct: ordered.indexOf(String(ans)),
-                                explain: `(${base} - ${sub}) + ${add} = ${ans}.`
-                            };
-                        },
-                        (n) => {
-                            const ans = n * 7 + (n % 11);
-                            const opts = [String(ans), String(n * 7), String(n * 6 + (n % 11)), String(n * 8)];
-                            const rot = (n + 2) % 4;
                             const ordered = opts.map((_, i) => opts[(i + rot) % opts.length]);
                             return {
                                 diff: 'medium',
                                 points: 10,
-                                indicator: `KM Matematika ${gLabel} • Pola Bilangan #${n}`,
-                                text: `Bilangan ke-${n} pada deret kelipatan 7 ditambah ${n % 11} adalah...`,
+                                indicator: `KM Matematika Kls 6 • Bilangan Bulat & Rasio #${n}`,
+                                text: `[Kls 6] Hasil operasi bilangan bulat ${a} + ${b} adalah... (Soal #${n})`,
                                 options: ordered,
                                 correct: ordered.indexOf(String(ans)),
-                                explain: `(${n} × 7) + ${n % 11} = ${ans}.`
+                                explain: `${a} + ${b} = ${ans}.`
                             };
                         }
                     ],
                     IPAS: [
-                        (n) => ({
-                            diff: 'medium',
-                            points: 10,
-                            indicator: `KM IPAS ${gLabel} • Studi Kasus #${n}`,
-                            text: `Studi kasus #${n} (${gLabel}): Upaya paling tepat menjaga keseimbangan lingkungan sekitar sekolah adalah...`,
-                            options: [
-                                `Memilah sampah & merawat tanaman (Kode #${n})`,
-                                `Membakar sampah plastik (Kode #${n})`,
-                                `Menebang pohon peneduh (Kode #${n})`,
-                                `Membuang limbah ke selokan (Kode #${n})`
-                            ],
-                            correct: 0,
-                            explain: `Pelestarian lingkungan dimulai dari kebiasaan kecil (#${n}).`
-                        })
+                        (n) => {
+                            const gNum = Number(grade) || 1;
+                            if (gNum <= 2) {
+                                const items = [
+                                    ['mata', 'melihat', 'indra penglihatan'],
+                                    ['telinga', 'mendengar', 'indra pendengar'],
+                                    ['hidung', 'mencium bau', 'indra penciuman'],
+                                    ['lidah', 'mengecap rasa', 'indra perasa'],
+                                    ['kulit', 'meraba halus/kasar', 'indra peraba']
+                                ];
+                                const [organ, fungsi, label] = items[n % items.length];
+                                return {
+                                    diff: 'easy',
+                                    points: 5,
+                                    indicator: `KM Pengamatan ${gLabel} • Tubuh & Indra #${n}`,
+                                    text: `[${gLabel}] Pengamatan #${n}: ${organ.charAt(0).toUpperCase() + organ.slice(1)} berguna untuk ${fungsi} sebagai...`,
+                                    options: [label, 'Alat ukur suhu', 'Sumber listrik', 'Kompas arah'],
+                                    correct: 0,
+                                    explain: `${organ} merupakan ${label}.`
+                                };
+                            }
+                            if (gNum === 3) {
+                                return {
+                                    diff: 'easy',
+                                    points: 5,
+                                    indicator: `KM IPAS ${gLabel} • Wujud Zat & Denah #${n}`,
+                                    text: `[${gLabel}] Catatan #${n}: Benda yang bentuknya mengikuti wadah namun volumenya tetap berwujud...`,
+                                    options: ['Cair', 'Padat', 'Gas', 'Logam'],
+                                    correct: 0,
+                                    explain: 'Zat cair mengikuti bentuk wadahnya.'
+                                };
+                            }
+                            if (gNum === 4) {
+                                return {
+                                    diff: 'medium',
+                                    points: 10,
+                                    indicator: `KM IPAS ${gLabel} • Energi, Tumbuhan & Ekonomi #${n}`,
+                                    text: `[${gLabel}] Kasus #${n}: Contoh perubahan energi listrik menjadi energi cahaya dan panas adalah...`,
+                                    options: ['Lampu pijar menyala', 'Kipas angin berputar', 'Bel sekolah berbunyi', 'Magnet menarik paku'],
+                                    correct: 0,
+                                    explain: 'Lampu pijar mengubah energi listrik menjadi cahaya dan panas.'
+                                };
+                            }
+                            if (gNum === 5) {
+                                return {
+                                    diff: 'medium',
+                                    points: 10,
+                                    indicator: `KM IPAS ${gLabel} • Organ, Ekosistem & Geografi #${n}`,
+                                    text: `[${gLabel}] Kasus #${n}: Organ yang memompa darah ke seluruh tubuh manusia adalah...`,
+                                    options: ['Jantung', 'Paru-paru', 'Ginjal', 'Lambung'],
+                                    correct: 0,
+                                    explain: 'Jantung memompa darah dalam sistem peredaran darah.'
+                                };
+                            }
+                            return {
+                                diff: 'hard',
+                                points: 15,
+                                indicator: `KM IPAS ${gLabel} • Tata Surya, Listrik & Globalisasi #${n}`,
+                                text: `[${gLabel}] Kasus #${n}: Peristiwa bumi mengelilingi matahari satu kali putaran penuh disebut...`,
+                                options: ['Revolusi bumi', 'Rotasi bumi', 'Gerhana bulan', 'Pasang surut'],
+                                correct: 0,
+                                explain: 'Revolusi bumi adalah gerak bumi mengelilingi matahari.'
+                            };
+                        }
                     ],
                     Pancasila: [
-                        (n) => ({
-                            diff: 'medium',
-                            points: 10,
-                            indicator: `KM Pancasila ${gLabel} • Praktik #${n}`,
-                            text: `Situasi #${n} (${gLabel}): Saat teman berbeda pendapat ketika kerja kelompok, sikap yang mencerminkan Pancasila adalah...`,
-                            options: [
-                                `Mendengarkan dan berdiskusi sopan (Kasus #${n})`,
-                                `Memaksakan kehendak sendiri (Kasus #${n})`,
-                                `Menertawakan usul teman (Kasus #${n})`,
-                                `Keluar dari kelompok (Kasus #${n})`
-                            ],
-                            correct: 0,
-                            explain: `Menghargai pendapat merupakan wujud musyawarah (Kasus #${n}).`
-                        })
+                        (n) => {
+                            const gNum = Number(grade) || 1;
+                            if (gNum <= 2) {
+                                return {
+                                    diff: 'easy',
+                                    points: 5,
+                                    indicator: `KM Pancasila ${gLabel} • Identitas & Aturan #${n}`,
+                                    text: `[${gLabel}] Situasi #${n}: Sikap yang tepat saat memperkenalkan diri kepada teman baru di kelas adalah...`,
+                                    options: [
+                                        'Menyebutkan nama dengan ramah dan sopan',
+                                        'Memalingkan wajah dan diam saja',
+                                        'Merebut buku milik teman',
+                                        'Berteriak agar diperhatikan'
+                                    ],
+                                    correct: 0,
+                                    explain: 'Berkenalan dengan ramah mencerminkan identitas diri yang baik.'
+                                };
+                            }
+                            if (gNum <= 4) {
+                                return {
+                                    diff: 'medium',
+                                    points: 10,
+                                    indicator: `KM Pancasila ${gLabel} • Makna Sila, Norma & Hak #${n}`,
+                                    text: `[${gLabel}] Situasi #${n}: Norma yang bersumber dari aturan tertulis negara dan memiliki sanksi tegas adalah...`,
+                                    options: ['Norma hukum', 'Norma kesopanan', 'Norma kesusilaan', 'Kebiasaan keluarga'],
+                                    correct: 0,
+                                    explain: 'Norma hukum dibuat oleh lembaga berwenang dan bersifat mengikat.'
+                                };
+                            }
+                            return {
+                                diff: 'medium',
+                                points: 10,
+                                indicator: `KM Pancasila ${gLabel} • UUD 1945, NKRI & Demokrasi #${n}`,
+                                text: `[${gLabel}] Situasi #${n}: Saat warga berbeda pendapat dalam musyawarah demi keutuhan NKRI, sikap yang tepat adalah...`,
+                                options: [
+                                    'Menghargai pendapat dan mengutamakan mufakat',
+                                    'Memaksakan kehendak sendiri',
+                                    'Menertawakan usul orang lain',
+                                    'Menolak hasil keputusan bersama'
+                                ],
+                                correct: 0,
+                                explain: 'Musyawarah mufakat mencerminkan nilai demokrasi Pancasila.'
+                            };
+                        }
                     ]
                 };
 
             const bankTemplates = templates[subject] || templates.Matematika;
             let guard = 0;
-            while (uniqueList.length < 100 && guard < 1000) {
+            while (uniqueList.length < 120 && guard < 1500) {
                 guard++;
                 const tpl = bankTemplates[variantIdx % bankTemplates.length];
-                const generated = tpl(variantIdx + 200);
+                const generated = tpl(variantIdx + 300);
                 const promptKey = `${String(generated.text || '').toLowerCase()}|${(generated.options || []).join('||')}`;
                 if (!seenPrompts.has(promptKey)) {
                     seenPrompts.add(promptKey);
@@ -857,25 +1025,93 @@
                     }
                 }
             } else if (subject === 'IPAS') {
-                const topics = [
-                    { ind: 'Makhluk Hidup & Lingkungan', q: (n) => `Dalam ekosistem, peran utama organisme yang menghasilkan makanan sendiri (soal ${n}) adalah...`, opts: ['Produsen', 'Konsumen puncak', 'Dekomposer', 'Parasit'], c: 0, ex: 'Tumbuhan hijau berperan sebagai produsen.' },
-                    { ind: 'Wujud & Perubahan Zat', q: (n) => `Perubahan wujud zat dari padat menjadi cair (soal ${n}) disebut...`, opts: ['Mencair', 'Membeku', 'Mengembun', 'Menyublim'], c: 0, ex: 'Penyerapan kalor pada zat padat menyebabkan mencair.' },
-                    { ind: 'Gaya & Energi', q: (n) => `Gaya yang menghambat gerak benda saat bergesekan (soal ${n}) disebut...`, opts: ['Gaya gesek', 'Gaya magnet', 'Gaya pegas', 'Gaya listrik'], c: 0, ex: 'Gaya gesek bekerja berlawanan arah gerak.' }
-                ];
+                // Bank soal IPAS dibedakan sesuai jenjang kelas (SD 1-6)
+                let topics = [];
+                if (g === 1) {
+                    topics = [
+                        { ind: 'Pengamatan Tubuh & Indra', q: (n) => `[Kls 1] Bagian tubuh yang kita gunakan untuk melihat benda di sekitar (No. ${n}) adalah...`, opts: ['Mata', 'Telinga', 'Hidung', 'Kaki'], c: 0, ex: 'Mata adalah indra penglihatan.' },
+                        { ind: 'Pengamatan Tubuh & Indra', q: (n) => `[Kls 1] Alat indra yang digunakan untuk mendengar suara (No. ${n}) adalah...`, opts: ['Telinga', 'Lidah', 'Kulit', 'Tangan'], c: 0, ex: 'Telinga berfungsi untuk mendengar.' },
+                        { ind: 'Kebersihan Diri', q: (n) => `[Kls 1] Agar gigi tetap bersih dan sehat, kita harus rajin (No. ${n})...`, opts: ['Menggosok gigi', 'Makan permen terus', 'Tidak minum air', 'Tidur larut malam'], c: 0, ex: 'Menggosok gigi secara teratur menjaga kesehatan gigi.' },
+                        { ind: 'Lingkungan Rumah', q: (n) => `[Kls 1] Benda yang termasuk kebutuhan hidup sehari-hari di rumah (No. ${n}) adalah...`, opts: ['Air minum & makanan', 'Batu di jalan', 'Sampah plastik', 'Asap kendaraan'], c: 0, ex: 'Manusia membutuhkan air dan makanan untuk hidup.' },
+                        { ind: 'Hewan Sekitar', q: (n) => `[Kls 1] Hewan yang biasa dipelihara di rumah dan suka mengeong (No. ${n}) adalah...`, opts: ['Kucing', 'Ikan hiu', 'Harimau', 'Buaya'], c: 0, ex: 'Kucing adalah hewan peliharaan yang jinak.' }
+                    ];
+                } else if (g === 2) {
+                    topics = [
+                        { ind: 'Tumbuhan Sekitar', q: (n) => `[Kls 2] Bagian tumbuhan yang berada di dalam tanah dan menyerap air (No. ${n}) adalah...`, opts: ['Akar', 'Daun', 'Bunga', 'Buah'], c: 0, ex: 'Akar berfungsi menyerap air dan zat hara dari tanah.' },
+                        { ind: 'Hewan & Tempat Hidup', q: (n) => `[Kls 2] Tempat hidup alami ikan (No. ${n}) adalah di...`, opts: ['Air', 'Udara', 'Pohon', 'Batu kering'], c: 0, ex: 'Ikan bernapas dan hidup di dalam air.' },
+                        { ind: 'Cuaca & Keadaan', q: (n) => `[Kls 2] Saat hari hujan, benda yang tepat dipakai agar tidak basah (No. ${n}) adalah...`, opts: ['Payung atau jas hujan', 'Kacamata hitam', 'Topi kertas', 'Kipas angin'], c: 0, ex: 'Payung dan jas hujan melindungi tubuh dari air hujan.' },
+                        { ind: 'Merawat Lingkungan', q: (n) => `[Kls 2] Agar tanaman di halaman tidak layu, kita perlu (No. ${n})...`, opts: ['Menyiramnya secara teratur', 'Memetik semua daunnya', 'Menutupnya dengan plastik', 'Membiarkannya di tempat gelap'], c: 0, ex: 'Tanaman membutuhkan air dan cahaya matahari.' }
+                    ];
+                } else if (g === 3) {
+                    topics = [
+                        { ind: 'Wujud Zat & Perubahan', q: (n) => `[Kls 3] Contoh benda yang berwujud cair (No. ${n}) adalah...`, opts: ['Air mineral', 'Pensil kayu', 'Buku tulis', 'Udara dalam balon'], c: 0, ex: 'Air mineral adalah contoh benda cair.' },
+                        { ind: 'Siklus Hidup Makhluk', q: (n) => `[Kls 3] Hewan yang mengalami metamorfosis dari ulat menjadi kepompong (No. ${n}) adalah...`, opts: ['Kupu-kupu', 'Kucing', 'Ayam', 'Ikan'], c: 0, ex: 'Kupu-kupu berkembang dari telur, ulat, kepompong, lalu kupu-kupu.' },
+                        { ind: 'Gaya & Energi', q: (n) => `[Kls 3] Sumber energi panas dan cahaya terbesar bagi bumi (No. ${n}) adalah...`, opts: ['Matahari', 'Lilin', 'Lampu senter', 'Kompor gas'], c: 0, ex: 'Matahari adalah sumber energi panas dan cahaya utama di bumi.' },
+                        { ind: 'Denah & Arah Mata Angin', q: (n) => `[Kls 3] Matahari terbit di arah sebelah (No. ${n})...`, opts: ['Timur', 'Barat', 'Utara', 'Selatan'], c: 0, ex: 'Matahari terbit dari arah timur dan terbenam di barat.' }
+                    ];
+                } else if (g === 4) {
+                    topics = [
+                        { ind: 'Perubahan Wujud Zat', q: (n) => `[Kls 4] Perubahan wujud zat dari padat menjadi cair karena panas (No. ${n}) disebut...`, opts: ['Mencair', 'Membeku', 'Mengembun', 'Menyublim'], c: 0, ex: 'Penyerapan kalor pada zat padat menyebabkan mencair.' },
+                        { ind: 'Gaya & Magnet', q: (n) => `[Kls 4] Gaya yang menghambat gerak benda saat bergesekan (No. ${n}) disebut...`, opts: ['Gaya gesek', 'Gaya magnet', 'Gaya pegas', 'Gaya listrik'], c: 0, ex: 'Gaya gesek bekerja berlawanan arah gerak.' },
+                        { ind: 'Bagian Tumbuhan & Fotosintesis', q: (n) => `[Kls 4] Proses tumbuhan hijau membuat makanannya sendiri dengan cahaya matahari (No. ${n}) disebut...`, opts: ['Fotosintesis', 'Respirasi', 'Evaporasi', 'Fermentasi'], c: 0, ex: 'Fotosintesis terjadi terutama pada daun yang berklorofil.' },
+                        { ind: 'Kebutuhan & Keinginan', q: (n) => `[Kls 4] Contoh kebutuhan pokok manusia (No. ${n}) adalah...`, opts: ['Pangan, sandang, papan', 'Mainan mahal', 'Konsol game', 'Perhiasan emas'], c: 0, ex: 'Kebutuhan pokok meliputi makanan, pakaian, dan tempat tinggal.' }
+                    ];
+                } else if (g === 5) {
+                    topics = [
+                        { ind: 'Ekosistem & Rantai Makanan', q: (n) => `[Kls 5] Dalam ekosistem, peran utama organisme yang menghasilkan makanan sendiri (No. ${n}) adalah...`, opts: ['Produsen', 'Konsumen puncak', 'Dekomposer', 'Parasit'], c: 0, ex: 'Tumbuhan hijau berperan sebagai produsen.' },
+                        { ind: 'Cahaya & Bunyi', q: (n) => `[Kls 5] Sifat cahaya yang memungkinkan kita melihat bayangan diri di cermin (No. ${n}) adalah...`, opts: ['Dapat dipantulkan', 'Dapat menembus benda gelap', 'Tidak dapat merambat', 'Berbelok sendiri'], c: 0, ex: 'Cermin memantulkan cahaya sehingga membentuk bayangan.' },
+                        { ind: 'Sistem Organ Tubuh', q: (n) => `[Kls 5] Organ utama yang digunakan manusia untuk bernapas (No. ${n}) adalah...`, opts: ['Paru-paru', 'Lambung', 'Ginjal', 'Usus halus'], c: 0, ex: 'Pertukaran oksigen dan karbon dioksida terjadi di paru-paru.' }
+                    ];
+                } else {
+                    topics = [
+                        { ind: 'Tata Surya', q: (n) => `[Kls 6] Planet yang dijuluki planet merah dalam tata surya (No. ${n}) adalah...`, opts: ['Mars', 'Venus', 'Jupiter', 'Merkurius'], c: 0, ex: 'Mars tampak kemerahan karena kandungan oksida besi.' },
+                        { ind: 'Rotasi & Revolusi Bumi', q: (n) => `[Kls 6] Peristiwa terjadinya siang dan malam di bumi disebabkan oleh (No. ${n})...`, opts: ['Rotasi bumi pada porosnya', 'Revolusi bulan', 'Gerhana matahari', 'Pasang surut laut'], c: 0, ex: 'Rotasi bumi membuat bagian bumi bergantian menghadap matahari.' },
+                        { ind: 'Listrik & Globalisasi', q: (n) => `[Kls 6] Contoh sumber energi terbarukan yang ramah lingkungan (No. ${n}) adalah...`, opts: ['Energi surya dan angin', 'Batu bara', 'Minyak bumi', 'Gas alam'], c: 0, ex: 'Surya dan angin dapat diperbarui terus-menerus.' }
+                    ];
+                }
                 for (let i = 0; i < 120; i++) {
                     const t = topics[i % topics.length];
-                    const diff = g === 1 ? 'easy' : (g === 2 ? (i < 80 ? 'easy' : 'medium') : (i < 40 ? 'easy' : (i < 85 ? 'medium' : 'hard')));
+                    const diff = g <= 2 ? 'easy' : (g <= 4 ? (i < 75 ? 'easy' : 'medium') : (i < 35 ? 'easy' : (i < 85 ? 'medium' : 'hard')));
                     const pts = diff === 'hard' ? 15 : (diff === 'medium' ? 10 : 5);
                     pushQ(diff, pts, `${t.ind} #${i + 1}`, t.q(i + 1), t.opts, t.c, t.ex);
                 }
-            } else {
-                const topics = [
-                    { ind: 'Nilai Ketuhanan (Sila 1)', q: (n) => `Sikap toleransi beragama di sekolah (soal ${n}) diwujudkan dengan...`, opts: ['Menghormati ibadah teman', 'Melarang perayaan agama lain', 'Memaksa keyakinan', 'Mengabaikan salam'], c: 0, ex: 'Sila ke-1 menekankan toleransi.' },
-                    { ind: 'Musyawarah (Sila 4)', q: (n) => `Keputusan bersama di kelas (soal ${n}) sebaiknya dilakukan dengan...`, opts: ['Musyawarah mufakat', 'Keputusan sepihak', 'Mengabaikan pendapat', 'Memaksa kehendak'], c: 0, ex: 'Musyawarah mufakat sesuai sila ke-4.' }
-                ];
+            } else if (subject === 'Pancasila') {
+                let topics = [];
+                if (g === 1) {
+                    topics = [
+                        { ind: 'Aturan di Rumah', q: (n) => `[Kls 1] Sebelum berangkat ke sekolah, sikap yang baik kepada orang tua (No. ${n}) adalah...`, opts: ['Berpamitan dan memberi salam', 'Pergi diam-diam', 'Berteriak keras', 'Merusak mainan'], c: 0, ex: 'Berpamitan adalah aturan sopan di rumah.' },
+                        { ind: 'Aturan di Sekolah', q: (n) => `[Kls 1] Agar kelas tetap bersih, sampah harus dibuang ke (No. ${n})...`, opts: ['Tempat sampah', 'Laci meja', 'Lantai kelas', 'Halaman sekolah'], c: 0, ex: 'Membuang sampah pada tempatnya menjaga kebersihan.' },
+                        { ind: 'Hidup Rukun', q: (n) => `[Kls 1] Jika ada teman yang jatuh saat bermain, sikap kita (No. ${n}) adalah...`, opts: ['Menolongnya dengan tulus', 'Menertawakannya', 'Membiarkannya saja', 'Meninggalkannya lari'], c: 0, ex: 'Saling menolong menciptakan kerukunan.' }
+                    ];
+                } else if (g === 2) {
+                    topics = [
+                        { ind: 'Simbol Garuda Pancasila', q: (n) => `[Kls 2] Simbol sila pertama Pancasila (Ketuhanan Yang Maha Esa) (No. ${n}) adalah...`, opts: ['Bintang', 'Rantai emas', 'Pohon beringin', 'Kepala banteng'], c: 0, ex: 'Bintang adalah simbol sila ke-1 Pancasila.' },
+                        { ind: 'Gotong Royong', q: (n) => `[Kls 2] Pekerjaan membersihkan kelas akan cepat selesai jika dilakukan dengan (No. ${n})...`, opts: ['Gotong royong', 'Sendiri-sendiri', 'Bertengkar', 'Malas-malasan'], c: 0, ex: 'Gotong royong meringankan pekerjaan bersama.' }
+                    ];
+                } else if (g === 3) {
+                    topics = [
+                        { ind: 'Hak & Kewajiban', q: (n) => `[Kls 3] Contoh kewajiban siswa di sekolah (No. ${n}) adalah...`, opts: ['Belajar dengan tekun & mematuhi tata tertib', 'Bermain saat guru menjelaskan', 'Membolos sekolah', 'Merusak fasilitas kelas'], c: 0, ex: 'Belajar dan menaati aturan adalah kewajiban siswa.' },
+                        { ind: 'Keberagaman', q: (n) => `[Kls 3] Sikap kita terhadap teman yang berbeda suku atau daerah asal (No. ${n}) adalah...`, opts: ['Saling menghormati dan berteman baik', 'Mengejek logatnya', 'Hanya berteman dengan sesuku', 'Menjauhinya'], c: 0, ex: 'Bhinneka Tunggal Ika mengajarkan persatuan dalam keberagaman.' }
+                    ];
+                } else if (g === 4) {
+                    topics = [
+                        { ind: 'Makna Sila & Norma', q: (n) => `[Kls 4] Persatuan Indonesia adalah bunyi Pancasila sila ke- (No. ${n})...`, opts: ['Ketiga', 'Pertama', 'Kedua', 'Kelima'], c: 0, ex: 'Sila ke-3 berbunyi Persatuan Indonesia.' },
+                        { ind: 'Musyawarah Sederhana', q: (n) => `[Kls 4] Dalam musyawarah kelas, jika usul kita tidak terpilih maka sikap kita (No. ${n}) adalah...`, opts: ['Menerima dengan lapang dada', 'Marah dan keluar kelas', 'Menolak keputusan bersama', 'Mengejek ketua kelas'], c: 0, ex: 'Hasil musyawarah harus dihormati bersama.' }
+                    ];
+                } else if (g === 5) {
+                    topics = [
+                        { ind: 'Pancasila & UUD 1945', q: (n) => `[Kls 5] Kedudukan UUD NRI Tahun 1945 dalam kehidupan bernegara (No. ${n}) adalah sebagai...`, opts: ['Aturan pokok / hukum dasar tertulis', 'Lagu daerah', 'Peraturan kelas saja', 'Cerita rakyat'], c: 0, ex: 'UUD 1945 merupakan hukum dasar tertulis negara.' },
+                        { ind: 'Keutuhan NKRI', q: (n) => `[Kls 5] Sikap menjaga keutuhan NKRI di lingkungan sekolah (No. ${n}) diwujudkan dengan...`, opts: ['Menghormati perbedaan dan bekerja sama', 'Memilih teman berdasarkan daerah', 'Menyebarkan berita bohong', 'Mengabaikan upacara bendera'], c: 0, ex: 'Persatuan dan toleransi menjaga keutuhan NKRI.' }
+                    ];
+                } else {
+                    topics = [
+                        { ind: 'Demokrasi & Partisipasi', q: (n) => `[Kls 6] Pengambilan keputusan bersama dalam demokrasi (No. ${n}) sebaiknya dilakukan dengan...`, opts: ['Musyawarah mufakat', 'Keputusan sepihak', 'Mengabaikan pendapat', 'Memaksa kehendak'], c: 0, ex: 'Musyawarah mufakat mencerminkan demokrasi Pancasila.' },
+                        { ind: 'Nilai Pancasila Global', q: (n) => `[Kls 6] Sikap toleransi beragama di tengah masyarakat majemuk (No. ${n}) diwujudkan dengan...`, opts: ['Menghormati ibadah teman', 'Melarang perayaan agama lain', 'Memaksa keyakinan', 'Mengabaikan salam'], c: 0, ex: 'Sila ke-1 menekankan toleransi antarumat beragama.' }
+                    ];
+                }
                 for (let i = 0; i < 120; i++) {
                     const t = topics[i % topics.length];
-                    const diff = g === 1 ? 'easy' : (g === 2 ? (i < 80 ? 'easy' : 'medium') : (i < 40 ? 'easy' : (i < 85 ? 'medium' : 'hard')));
+                    const diff = g <= 2 ? 'easy' : (g <= 4 ? (i < 75 ? 'easy' : 'medium') : (i < 35 ? 'easy' : (i < 85 ? 'medium' : 'hard')));
                     const pts = diff === 'hard' ? 15 : (diff === 'medium' ? 10 : 5);
                     pushQ(diff, pts, `${t.ind} #${i + 1}`, t.q(i + 1), t.opts, t.c, t.ex);
                 }
@@ -956,6 +1192,7 @@
         }
 
         function returnToLandingReset() {
+            notifyPlayerExitImmediate();
             cleanupGameSession();
             state.role = null;
             state.started = false;
@@ -974,6 +1211,7 @@
 
         function showToast(msg, bgClass = 'bg-emerald-600') {
             const box = document.getElementById('toast-box');
+            if (!box) return;
             box.textContent = msg;
             box.className = `fixed top-4 left-1/2 z-[100] px-4 py-2 rounded-2xl text-white font-bold shadow-xl text-xs sm:text-sm text-center max-w-[90vw] ${bgClass}`;
             box.classList.remove('hidden');
@@ -1003,6 +1241,57 @@
                 } catch (e) {}
             } else {
                 try { Tone.Transport.stop(); } catch (e) {}
+            }
+        }
+
+        const PLAYER_ACTIVE_TTL_MS = 60000;
+
+        function isPlayerActive(p, expectedEpoch) {
+            if (!p || !p.id || !p.name) return false;
+            if (p.left === true || p.ended === true || p.active === false) return false;
+            if (typeof expectedEpoch === 'number' && expectedEpoch > 0 && p.roomEpoch && p.roomEpoch !== expectedEpoch) {
+                return false;
+            }
+            const ts = Number(p.updatedAt || p.lastSeen || p.joinedAt || 0);
+            if (!ts) return true;
+            return (Date.now() - ts) <= PLAYER_ACTIVE_TTL_MS;
+        }
+
+        function removeRemotePlayerMesh(playerId) {
+            const mesh = remoteMeshes[playerId];
+            if (mesh && scene) {
+                try { scene.remove(mesh); } catch (e) {}
+            }
+            delete remoteMeshes[playerId];
+            if (state.players && state.players[playerId] && playerId !== state.myId) {
+                delete state.players[playerId];
+            }
+        }
+
+        function pruneInactiveRemotePlayers(activeMap, expectedEpoch) {
+            const validIds = new Set(
+                Object.keys(activeMap || {}).filter(id => id !== state.myId && isPlayerActive(activeMap[id], expectedEpoch))
+            );
+            Object.keys(remoteMeshes).forEach(id => {
+                if (!validIds.has(id)) removeRemotePlayerMesh(id);
+            });
+        }
+
+        function purgeInactivePlayersInStorage(code) {
+            const cleanCode = (code || '').trim().toUpperCase();
+            if (!cleanCode) return {};
+            try {
+                const allP = JSON.parse(localStorage.getItem('players_' + cleanCode) || '{}');
+                const kept = {};
+                Object.values(allP || {}).forEach(p => {
+                    if (!p || !p.id) return;
+                    if (p.left === true || p.ended === true || p.active === false) return;
+                    if (isPlayerActive(p, state.roomEpoch)) kept[p.id] = p;
+                });
+                localStorage.setItem('players_' + cleanCode, JSON.stringify(kept));
+                return kept;
+            } catch (e) {
+                return {};
             }
         }
 
@@ -1229,58 +1518,133 @@
             showToast(`Berhasil memuat ${bankSoal.length} soal unik ${effectiveSubj} ${gr === 'TK' ? 'TK' : 'Kelas ' + gr}!`, 'bg-emerald-600');
         }
 
-        function downloadCSVTemplate() {
-            const bom = "\uFEFF";
-            const sepHint = "sep=;\r\n";
-            const header = "Tingkat(easy/medium/hard);Indikator;Pertanyaan;Pilihan_A;Pilihan_B;Pilihan_C;Pilihan_D;Kunci(A/B/C/D);Pembahasan\r\n";
-            const sample = "easy;Indikator 1;Berapakah hasil dari 2 + 2 ?;3;4;5;6;B;Karena 2 ditambah 2 adalah 4 (pilihan B)\r\n";
-            const blob = new Blob([bom + sepHint + header + sample], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'template_soal_mushroom_hunt.csv';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            showToast('Template Excel/CSV berhasil diunduh!', 'bg-sky-600');
+        function downloadExcelTemplate() {
+            if (typeof XLSX === 'undefined') {
+                return showToast('Library Excel belum termuat. Periksa koneksi internet Anda!', 'bg-rose-600');
+            }
+            const rows = [
+                [
+                    'Tingkat(easy/medium/hard)',
+                    'Indikator',
+                    'Pertanyaan',
+                    'Pilihan_A',
+                    'Pilihan_B',
+                    'Pilihan_C',
+                    'Pilihan_D',
+                    'Kunci(A/B/C/D)',
+                    'Pembahasan'
+                ],
+                [
+                    'easy',
+                    'Indikator 1',
+                    'Berapakah hasil dari 2 + 2 ?',
+                    '3',
+                    '4',
+                    '5',
+                    '6',
+                    'B',
+                    'Karena 2 ditambah 2 adalah 4 (pilihan B)'
+                ],
+                [
+                    'medium',
+                    'Indikator 2',
+                    'Ibu kota negara Indonesia adalah?',
+                    'Bandung',
+                    'Surabaya',
+                    'Jakarta',
+                    'Medan',
+                    'C',
+                    'Jawaban yang benar adalah C'
+                ]
+            ];
+
+            const ws = XLSX.utils.aoa_to_sheet(rows);
+            // Atur lebar kolom agar rapi saat dibuka di Microsoft Excel
+            ws['!cols'] = [
+                { wch: 24 },
+                { wch: 18 },
+                { wch: 36 },
+                { wch: 16 },
+                { wch: 16 },
+                { wch: 16 },
+                { wch: 16 },
+                { wch: 16 },
+                { wch: 36 }
+            ];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Template_Soal');
+            XLSX.writeFile(wb, 'template_soal_mushroom_hunt.xlsx');
+            showToast('Template Excel (.xlsx) berhasil diunduh!', 'bg-sky-600');
         }
 
-        function handleCSVUpload(event) {
+        function handleExcelUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
+            if (typeof XLSX === 'undefined') {
+                event.target.value = '';
+                return showToast('Library Excel belum termuat. Periksa koneksi internet Anda!', 'bg-rose-600');
+            }
+
             const reader = new FileReader();
             reader.onload = (e) => {
-                const text = e.target.result.replace(/^\uFEFF/, '');
-                const rawLines = text.split(/\r?\n/).filter(l => l.trim() && !l.trim().toLowerCase().startsWith('sep='));
-                const lines = rawLines.slice(1);
-                let added = 0;
-                lines.forEach(line => {
-                    if (!line.trim()) return;
-                    const sep = line.includes(';') ? ';' : ',';
-                    const cols = line.split(sep);
-                    if (cols.length >= 9) {
-                        const diff = cols[0].trim().toLowerCase();
-                        const rawCorrect = cols[7].trim().toUpperCase();
-                        const letterMap = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 };
-                        const correctIdx = letterMap[rawCorrect] !== undefined ? letterMap[rawCorrect] : (parseInt(rawCorrect) || 0);
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = wb.SheetNames[0];
+                    const ws = wb.Sheets[firstSheetName];
+                    // Ambil seluruh baris sebagai array 2D
+                    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+
+                    let added = 0;
+                    const letterMap = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 };
+
+                    // Lewati baris header (indeks 0)
+                    for (let i = 1; i < rows.length; i++) {
+                        const cols = rows[i];
+                        if (!cols || cols.length < 8) continue;
+
+                        const qText = String(cols[2] ?? '').trim();
+                        if (!qText) continue;
+
+                        const rawDiff = String(cols[0] ?? 'easy').trim().toLowerCase();
+                        const diff = ['easy', 'medium', 'hard'].includes(rawDiff) ? rawDiff : 'easy';
+                        const rawCorrect = String(cols[7] ?? 'A').trim().toUpperCase();
+                        const correctIdx = letterMap[rawCorrect] !== undefined
+                            ? letterMap[rawCorrect]
+                            : Math.max(0, Math.min(3, parseInt(rawCorrect, 10) || 0));
+
                         bankSoal.push({
-                            id: 'csv_' + Date.now() + '_' + added,
-                            diff: ['easy','medium','hard'].includes(diff) ? diff : 'easy',
+                            id: 'xlsx_' + Date.now() + '_' + added,
+                            diff,
                             points: diff === 'hard' ? 15 : diff === 'medium' ? 10 : 5,
-                            indicator: cols[1].trim(),
-                            text: cols[2].trim(),
-                            options: [cols[3].trim(), cols[4].trim(), cols[5].trim(), cols[6].trim()],
+                            indicator: String(cols[1] ?? '').trim() || 'Umum',
+                            text: qText,
+                            options: [
+                                String(cols[3] ?? '').trim() || 'A',
+                                String(cols[4] ?? '').trim() || 'B',
+                                String(cols[5] ?? '').trim() || 'C',
+                                String(cols[6] ?? '').trim() || 'D'
+                            ],
                             correct: correctIdx,
-                            explain: cols[8].trim()
+                            explain: String(cols[8] ?? '').trim() || ''
                         });
                         added++;
                     }
-                });
-                renderQuestionList();
-                event.target.value = '';
-                showToast(`Berhasil mengimpor ${added} soal dari CSV/Excel!`, 'bg-emerald-600');
+
+                    renderQuestionList();
+                    event.target.value = '';
+                    if (added > 0) {
+                        showToast(`Berhasil mengimpor ${added} soal dari file Excel!`, 'bg-emerald-600');
+                    } else {
+                        showToast('Tidak ada soal valid ditemukan. Pastikan format sesuai template Excel (.xlsx).', 'bg-amber-600');
+                    }
+                } catch (err) {
+                    event.target.value = '';
+                    showToast('Gagal membaca file Excel. Pastikan file berupa .xlsx atau .xls yang valid!', 'bg-rose-600');
+                }
             };
-            reader.readAsText(file, 'UTF-8');
+            reader.readAsArrayBuffer(file);
         }
 
         function openAddQuestionModal() {
@@ -1377,7 +1741,7 @@
                 const newlyJoined = [];
                 const filteredPlayers = {};
                 Object.values(savedPlayers || {}).forEach(p => {
-                    if (!p || !p.id || !p.name) return;
+                    if (!isPlayerActive(p, epoch)) return;
                     filteredPlayers[p.id] = p;
                     if (!prevIds.has(p.id)) {
                         prevIds.add(p.id);
@@ -1423,13 +1787,24 @@
                         }
                     }
                 }
-                const savedPlayers = JSON.parse(localStorage.getItem('players_' + code) || '{}');
-                Object.values(savedPlayers).forEach(p => {
-                    if (p && p.id && p.id !== state.myId) {
-                        state.players[p.id] = p;
-                        updateRemotePlayerMesh(p);
-                    }
+                const savedPlayers = purgeInactivePlayersInStorage(code);
+                const activeMap = {};
+                // Pertahankan pemain yang sudah ada di state.players jika belum eksplisit keluar
+                Object.values(state.players || {}).forEach(p => {
+                    if (!p || !p.id || p.id === state.myId) return;
+                    if (p.left === true || p.ended === true || p.active === false) return;
+                    activeMap[p.id] = p;
                 });
+                Object.values(savedPlayers).forEach(p => {
+                    if (!p || !p.id || p.id === state.myId) return;
+                    if (!isPlayerActive(p, state.roomEpoch)) return;
+                    const prev = activeMap[p.id];
+                    const merged = (!prev || Number(p.updatedAt || 0) >= Number(prev.updatedAt || 0)) ? p : prev;
+                    activeMap[p.id] = merged;
+                    state.players[p.id] = merged;
+                    updateRemotePlayerMesh(merged);
+                });
+                pruneInactiveRemotePlayers(activeMap, state.roomEpoch);
             } catch (e) {}
         }
 
@@ -1439,18 +1814,60 @@
             try {
                 const cloudPlayers = await cloudGetPlayers(code);
                 if (!cloudPlayers || typeof cloudPlayers !== 'object') return;
-                const localPlayers = JSON.parse(localStorage.getItem('players_' + code) || '{}');
+                const localPlayers = purgeInactivePlayersInStorage(code);
+                const activeMap = {};
+                Object.values(state.players || {}).forEach(p => {
+                    if (!p || !p.id || p.id === state.myId) return;
+                    if (p.left === true || p.ended === true || p.active === false) return;
+                    activeMap[p.id] = p;
+                });
                 Object.keys(cloudPlayers).forEach(id => {
                     if (id === state.myId) return;
                     const cp = cloudPlayers[id];
-                    if (!cp || !cp.id) return;
-                    localPlayers[id] = cp;
-                    state.players[id] = cp;
-                    updateRemotePlayerMesh(cp);
+                    if (!cp || cp.left === true || cp.ended === true || cp.active === false) {
+                        removeRemotePlayerMesh(id);
+                        return;
+                    }
+                    if (!isPlayerActive(cp, state.roomEpoch)) return;
+                    const prev = localPlayers[id] || activeMap[id];
+                    const cpTs = Number(cp.updatedAt || cp.lastSeen || 0);
+                    const prevTs = Number((prev && (prev.updatedAt || prev.lastSeen)) || 0);
+                    const chosen = (!prev || cpTs >= prevTs) ? cp : prev;
+                    localPlayers[id] = chosen;
+                    activeMap[id] = chosen;
+                    state.players[id] = chosen;
+                    updateRemotePlayerMesh(chosen);
                 });
                 localStorage.setItem('players_' + code, JSON.stringify(localPlayers));
+                pruneInactiveRemotePlayers(activeMap, state.roomEpoch);
             } catch (e) {}
         }
+
+        function notifyPlayerExitImmediate() {
+            const code = (state.roomCode || '').trim().toUpperCase();
+            if (state.role !== 'student' || !code || !state.myId) return;
+            const nowTs = Date.now();
+            try {
+                const allP = JSON.parse(localStorage.getItem('players_' + code) || '{}');
+                delete allP[state.myId];
+                localStorage.setItem('players_' + code, JSON.stringify(allP));
+                const exitPayload = {
+                    id: state.myId,
+                    name: state.myName,
+                    roomEpoch: state.roomEpoch || 0,
+                    active: false,
+                    ended: true,
+                    left: true,
+                    updatedAt: nowTs,
+                    lastSeen: nowTs
+                };
+                if (state.mode === 'class') cloudPutPlayer(code, exitPayload);
+                bc.postMessage({ type: 'PLAYER_LEAVE', roomCode: code, playerId: state.myId, player: exitPayload });
+            } catch (e) {}
+        }
+
+        window.addEventListener('pagehide', notifyPlayerExitImmediate);
+        window.addEventListener('beforeunload', notifyPlayerExitImmediate);
 
         function startRoomPolling() {
             if (window.roomPollTimer) clearInterval(window.roomPollTimer);
@@ -1471,9 +1888,9 @@
                     syncTeacherPlayersFromStorage();
                 } else if (state.role === 'student') {
                     syncStudentRoomFromStorage();
-                    if (tickCount % 2 === 0) syncStudentPlayersFromCloud();
+                    syncStudentPlayersFromCloud();
                 }
-            }, 350);
+            }, 250);
         }
 
         window.addEventListener('storage', (e) => {
@@ -1678,9 +2095,19 @@
                 state.roomCode = `REGULAR_${effectiveSubj.toUpperCase()}_${gr}`;
                 state.started = true;
                 state.ended = false;
+                // Samakan epoch per mapel & kelas Regular agar 2 anak yang bermain bersamaan bisa saling bertemu
+                state.roomEpoch = 1;
                 state.duration = selectedDur;
                 state.timeLeft = selectedDur;
-                bankSoal = getBankFor(effectiveSubj, gr);
+                // Bangun ulang bank khusus mapel & jenjang Regular agar tidak tercampur
+                builtInBankByKey[`${effectiveSubj}_${gr}`] = buildCurriculumBankFor(effectiveSubj, gr);
+                bankSoal = getBankFor(effectiveSubj, gr).map(q => ({
+                    ...q,
+                    subject: effectiveSubj,
+                    grade: String(gr)
+                }));
+                usedQuestionIds = new Set();
+                answeredQuestionIds = new Set();
                 const mins = Math.round(selectedDur / 60);
                 document.getElementById('avatar-room-info').textContent = `Mode Regular • ${effectiveSubj} ${gr === 'TK' ? 'TK (Pra-Sekolah)' : 'Kelas ' + gr + ' SD'} • ${mins} Menit (${bankSoal.length} Soal)`;
             }
@@ -1768,15 +2195,18 @@
             }, 500);
 
             init3D();
-            const me = { id: state.myId, name: state.myName, roomEpoch: state.roomEpoch || 0, score: state.myScore, mushrooms: state.myMushrooms, x: 0, y: playerPos.y, z: 0, rotY: 0, avatar: state.avatar };
+            const nowTs = Date.now();
+            const me = { id: state.myId, name: state.myName, roomEpoch: state.roomEpoch || 0, score: state.myScore, mushrooms: state.myMushrooms, x: 0, y: playerPos.y, z: 0, rotY: 0, avatar: state.avatar, updatedAt: nowTs, lastSeen: nowTs, left: false };
             state.players[state.myId] = me;
             try {
-                const allP = JSON.parse(localStorage.getItem('players_' + code) || '{}');
+                const allP = purgeInactivePlayersInStorage(code);
                 allP[state.myId] = me;
                 localStorage.setItem('players_' + code, JSON.stringify(allP));
-                if (state.mode === 'class') cloudPutPlayer(code, me);
+                cloudPutPlayer(code, me);
             } catch (e) {}
             bc.postMessage({ type: 'PLAYER_SYNC', roomCode: code, player: me });
+            syncStudentRoomFromStorage();
+            syncStudentPlayersFromCloud();
             if (state.mode === 'class' || state.mode === 'regular') startRoomPolling();
         }
 
@@ -1790,7 +2220,16 @@
                 if (d.players) state.players = d.players;
                 showEndScreen();
             }
+            if (d.type === 'PLAYER_LEAVE' && d.playerId && d.playerId !== state.myId) {
+                removeRemotePlayerMesh(d.playerId);
+                if (state.role === 'teacher') renderTeacherLeaderboard();
+                return;
+            }
             if (d.type === 'PLAYER_SYNC') {
+                if (!isPlayerActive(d.player, state.roomEpoch)) {
+                    removeRemotePlayerMesh(d.player && d.player.id);
+                    return;
+                }
                 state.players[d.player.id] = d.player;
                 if (state.role === 'teacher') {
                     syncTeacherPlayersFromStorage();
@@ -1806,6 +2245,39 @@
             if (window.roomPollTimer) { clearInterval(window.roomPollTimer); window.roomPollTimer = null; }
             document.getElementById('hud-game').classList.add('hidden');
             document.getElementById('modal-question').classList.add('hidden');
+
+            // Tandai pemain ini sudah selesai bermain agar tidak lagi muncul sebagai karakter aktif di room
+            if (state.role === 'student' && state.roomCode && state.myId) {
+                const code = (state.roomCode || '').trim().toUpperCase();
+                const nowTs = Date.now();
+                const finishedMe = {
+                    ...(state.players[state.myId] || {}),
+                    id: state.myId,
+                    name: state.myName,
+                    roomEpoch: state.roomEpoch || 0,
+                    score: state.myScore,
+                    mushrooms: state.myMushrooms,
+                    x: playerPos.x,
+                    y: playerPos.y,
+                    z: playerPos.z,
+                    rotY: playerRotY,
+                    avatar: state.avatar,
+                    active: false,
+                    ended: true,
+                    left: true,
+                    updatedAt: nowTs,
+                    lastSeen: nowTs
+                };
+                try {
+                    const allP = JSON.parse(localStorage.getItem('players_' + code) || '{}');
+                    delete allP[state.myId];
+                    localStorage.setItem('players_' + code, JSON.stringify(allP));
+                    if (state.mode === 'class') cloudPutPlayer(code, finishedMe);
+                } catch (e) {}
+                bc.postMessage({ type: 'PLAYER_LEAVE', roomCode: code, playerId: state.myId, player: finishedMe });
+            }
+            removeRemotePlayerMesh(state.myId);
+
             if (state.role === 'student' && state.mode === 'regular') {
                 document.getElementById('end-winner-box').textContent = `🎉 Skor Akhir Kamu: ${state.myScore} Poin (${state.myMushrooms} Jamur)`;
                 document.getElementById('end-leaderboard').innerHTML = `<div class="bg-slate-100 rounded-xl p-4 text-center font-bold text-slate-700">Terima kasih telah bermain di mode Regular Kurikulum Merdeka!</div>`;
@@ -2057,6 +2529,28 @@
                     .map(x => String(x.userData.question.text || '').trim().toLowerCase())
             );
 
+            // Pastikan bank soal cukup besar untuk seluruh jamur aktif agar tidak ada soal yang sama
+            const currentSubj = state.mode === 'regular'
+                ? (document.getElementById('regular-grade').value === 'TK' ? 'Matematika' : document.getElementById('regular-subject').value)
+                : ((bankSoal[0] && bankSoal[0].subject) || 'Matematika');
+            const currentGrade = state.mode === 'regular'
+                ? document.getElementById('regular-grade').value
+                : ((bankSoal[0] && bankSoal[0].grade) || '5');
+            if (bankSoal.length < MUSHROOM_COUNT + 20) {
+                const expanded = getBankFor(currentSubj, currentGrade);
+                const existingIds = new Set(bankSoal.map(q => q.id));
+                const existingTexts = new Set(bankSoal.map(q => String(q.text || '').trim().toLowerCase()));
+                for (const item of expanded) {
+                    const tKey = String(item.text || '').trim().toLowerCase();
+                    if (!existingIds.has(item.id) && !existingTexts.has(tKey)) {
+                        bankSoal.push(item);
+                        existingIds.add(item.id);
+                        existingTexts.add(tKey);
+                    }
+                    if (bankSoal.length >= 120) break;
+                }
+            }
+
             let pool = bankSoal.filter(q =>
                 !activeIds.has(q.id) &&
                 !activeTexts.has(String(q.text || '').trim().toLowerCase()) &&
@@ -2188,23 +2682,36 @@
         }
 
         function updateRemotePlayerMesh(p) {
-            if (!scene) return;
-            const py = typeof p.y === 'number' ? p.y : getTerrainHeight(p.x, p.z);
+            if (!scene || !p) return;
+            const px = Number(p.x || 0);
+            const pz = Number(p.z || 0);
+            const py = typeof p.y === 'number' ? p.y : getTerrainHeight(px, pz);
+            const rotY = Number(p.rotY || 0);
             if (!remoteMeshes[p.id]) {
                 remoteMeshes[p.id] = createBlockAvatar(p.avatar || {});
-                remoteMeshes[p.id].position.set(p.x, py, p.z);
-                remoteMeshes[p.id].rotation.y = p.rotY || 0;
+                remoteMeshes[p.id].position.set(px, py, pz);
+                remoteMeshes[p.id].rotation.y = rotY;
                 scene.add(remoteMeshes[p.id]);
             }
             const m = remoteMeshes[p.id];
+            const prevUd = m.userData || {};
             m.userData = {
                 name: p.name,
                 score: p.score || 0,
-                targetX: p.x,
+                targetX: px,
                 targetY: py,
-                targetZ: p.z,
-                targetRotY: p.rotY || 0
+                targetZ: pz,
+                targetRotY: rotY,
+                walkPhase: prevUd.walkPhase || 0,
+                movePulse: prevUd.movePulse || 0
             };
+            const movedDelta = Math.hypot(
+                px - (typeof prevUd.targetX === 'number' ? prevUd.targetX : m.position.x),
+                pz - (typeof prevUd.targetZ === 'number' ? prevUd.targetZ : m.position.z)
+            );
+            if (movedDelta > 0.03) {
+                m.userData.movePulse = 12;
+            }
         }
 
         function triggerJump() {
@@ -2260,14 +2767,14 @@
                 // Sinkronisasi skor langsung ke Guru/Room (lokal + cloud) tanpa menunggu interval
                 const me = { id: state.myId, name: state.myName, roomEpoch: state.roomEpoch || 0, score: state.myScore, mushrooms: state.myMushrooms, x: playerPos.x, y: playerPos.y, z: playerPos.z, rotY: playerRotY, avatar: state.avatar, updatedAt: Date.now() };
                 state.players[state.myId] = me;
+                const code = (state.roomCode || '').trim().toUpperCase();
                 try {
-                    const code = (state.roomCode || '').trim().toUpperCase();
                     const allP = JSON.parse(localStorage.getItem('players_' + code) || '{}');
                     allP[state.myId] = me;
                     localStorage.setItem('players_' + code, JSON.stringify(allP));
                     cloudPutPlayer(code, me);
-                    bc.postMessage({ type: 'PLAYER_SYNC', roomCode: code, player: me });
                 } catch (e) {}
+                bc.postMessage({ type: 'PLAYER_SYNC', roomCode: code, player: me });
             } else {
                 playSound('bad');
                 fb.className = 'p-3 rounded-2xl text-xs sm:text-sm font-semibold bg-rose-100 text-rose-800';
@@ -2396,15 +2903,16 @@
             }
 
             const now = Date.now();
-            if (now - lastSync > 180) {
+            if (now - lastSync > 75) {
                 lastSync = now;
-                const me = { id: state.myId, name: state.myName, roomEpoch: state.roomEpoch || 0, score: state.myScore, mushrooms: state.myMushrooms, x: playerPos.x, y: playerPos.y, z: playerPos.z, rotY: playerRotY, avatar: state.avatar, updatedAt: now };
+                if (state.ended) return;
+                const me = { id: state.myId, name: state.myName, roomEpoch: state.roomEpoch || 0, score: state.myScore, mushrooms: state.myMushrooms, x: playerPos.x, y: playerPos.y, z: playerPos.z, rotY: playerRotY, avatar: state.avatar, active: true, ended: false, left: false, updatedAt: now, lastSeen: now };
                 try {
                     const code = (state.roomCode || '').trim().toUpperCase();
                     const allP = JSON.parse(localStorage.getItem('players_' + code) || '{}');
                     allP[state.myId] = me;
                     localStorage.setItem('players_' + code, JSON.stringify(allP));
-                    if (now - lastCloudSync > 500) {
+                    if (now - lastCloudSync > 180) {
                         lastCloudSync = now;
                         cloudPutPlayer(code, me);
                     }
@@ -2412,17 +2920,40 @@
                 bc.postMessage({ type: 'PLAYER_SYNC', roomCode: state.roomCode, player: me });
             }
 
-            // Interpolasi (smoothing) posisi & rotasi karakter teman agar bergerak mulus
+            // Interpolasi (smoothing) posisi, rotasi & ayunan kaki/tangan karakter teman agar bergerak mulus
             Object.values(remoteMeshes).forEach(mesh => {
                 const ud = mesh.userData;
                 if (typeof ud.targetX === 'number') {
-                    mesh.position.x += (ud.targetX - mesh.position.x) * 0.2;
-                    mesh.position.y += (ud.targetY - mesh.position.y) * 0.2;
-                    mesh.position.z += (ud.targetZ - mesh.position.z) * 0.2;
+                    const dx = ud.targetX - mesh.position.x;
+                    const dz = ud.targetZ - mesh.position.z;
+                    const movedDist = Math.hypot(dx, dz);
+                    const lerpFactor = movedDist > 6 ? 0.85 : 0.55;
+                    mesh.position.x += dx * lerpFactor;
+                    mesh.position.y += (ud.targetY - mesh.position.y) * lerpFactor;
+                    mesh.position.z += dz * lerpFactor;
                     let diff = (ud.targetRotY || 0) - mesh.rotation.y;
                     while (diff > Math.PI) diff -= Math.PI * 2;
                     while (diff < -Math.PI) diff += Math.PI * 2;
-                    mesh.rotation.y += diff * 0.2;
+                    mesh.rotation.y += diff * 0.5;
+
+                    const legL = mesh.getObjectByName('legL');
+                    const legR = mesh.getObjectByName('legR');
+                    const armL = mesh.getObjectByName('armL');
+                    const armR = mesh.getObjectByName('armR');
+                    if (movedDist > 0.015 || (ud.movePulse || 0) > 0) {
+                        if ((ud.movePulse || 0) > 0) ud.movePulse--;
+                        ud.walkPhase = (ud.walkPhase || 0) + 0.36;
+                        const swing = Math.sin(ud.walkPhase) * 0.65;
+                        if (legL) legL.rotation.x = swing;
+                        if (legR) legR.rotation.x = -swing;
+                        if (armL) armL.rotation.x = -swing;
+                        if (armR) armR.rotation.x = swing;
+                    } else {
+                        if (legL) legL.rotation.x = 0;
+                        if (legR) legR.rotation.x = 0;
+                        if (armL) armL.rotation.x = 0;
+                        if (armR) armR.rotation.x = 0;
+                    }
                 }
             });
 
@@ -2457,6 +2988,141 @@
 
             renderer.render(scene, camera);
         }
+
+        // ==================== PROTEKSI INTEGRITAS HAK CIPTA ====================
+        (function initCopyrightGuard() {
+            const EXPECTED_TEXT = '© 2026 Dila Padilah • Dibantu Gemini';
+            const EXPECTED_PIN = '1805103';
+            const STORAGE_UNLOCK_KEY = 'mh_cp_unlocked_hash';
+            let unlockedByPin = false;
+
+            function computeSimpleHash(str) {
+                let h = 0x811c9dc5;
+                const clean = String(str || '').replace(/\s+/g, ' ').trim();
+                for (let i = 0; i < clean.length; i++) {
+                    h ^= clean.charCodeAt(i);
+                    h = Math.imul(h, 0x01000193);
+                }
+                return (h >>> 0).toString(16).padStart(8, '0');
+            }
+
+            const EXPECTED_HASH = computeSimpleHash(EXPECTED_TEXT);
+
+            function restoreAndRenderCopyright(el) {
+                if (!el) return;
+                el.setAttribute('data-cp-hash', EXPECTED_HASH);
+                if (el.textContent !== EXPECTED_TEXT) {
+                    el.textContent = EXPECTED_TEXT;
+                }
+            }
+
+            function hideLockOverlay() {
+                const overlay = document.getElementById('copyright-guard-overlay');
+                if (overlay) {
+                    overlay.classList.add('hidden');
+                    overlay.style.display = 'none';
+                }
+            }
+
+            function lockApp(reason) {
+                if (unlockedByPin) return;
+                if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+                if (window.roomPollTimer) { clearInterval(window.roomPollTimer); window.roomPollTimer = null; }
+                if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+                const overlay = document.getElementById('copyright-guard-overlay');
+                if (overlay) {
+                    overlay.classList.remove('hidden');
+                    overlay.style.display = 'flex';
+                }
+                window.__CP_LOCKED__ = true;
+                window.__CP_REASON__ = reason || 'tampered';
+            }
+
+            function checkIntegrity() {
+                const el = document.getElementById('app-copyright-lock');
+                if (!el) {
+                    if (!unlockedByPin) lockApp('missing');
+                    return;
+                }
+
+                const currentText = (el.textContent || '').replace(/\s+/g, ' ').trim();
+                const attrHash = (el.getAttribute('data-cp-hash') || '').trim().toLowerCase();
+                const currentHash = computeSimpleHash(currentText);
+
+                // Jika teks/hash asli utuh, pastikan tidak terkunci dan tidak butuh PIN
+                if (currentText === EXPECTED_TEXT && currentHash === EXPECTED_HASH && attrHash === EXPECTED_HASH) {
+                    unlockedByPin = false;
+                    window.__CP_LOCKED__ = false;
+                    try { localStorage.removeItem(STORAGE_UNLOCK_KEY); } catch (e) {}
+                    hideLockOverlay();
+                    return;
+                }
+
+                // Jika sudah pernah dibuka dengan PIN untuk hash yang diubah ini, izinkan tetap jalan
+                try {
+                    const saved = localStorage.getItem(STORAGE_UNLOCK_KEY);
+                    if (saved && saved === `${currentHash}:${attrHash}`) {
+                        unlockedByPin = true;
+                        window.__CP_LOCKED__ = false;
+                        hideLockOverlay();
+                        return;
+                    }
+                } catch (e) {}
+
+                lockApp('modified');
+            }
+
+            window.verifyCopyrightPin = function () {
+                const inp = document.getElementById('cp-pin-input');
+                const err = document.getElementById('cp-pin-error');
+                const val = (inp ? inp.value : '').trim();
+                if (val === EXPECTED_PIN) {
+                    unlockedByPin = true;
+                    window.__CP_LOCKED__ = false;
+                    try {
+                        const el = document.getElementById('app-copyright-lock');
+                        const t = el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : '';
+                        const h = el ? (el.getAttribute('data-cp-hash') || '').trim().toLowerCase() : '';
+                        localStorage.setItem(STORAGE_UNLOCK_KEY, `${computeSimpleHash(t)}:${h}`);
+                    } catch (e) {}
+                    if (err) err.classList.add('hidden');
+                    hideLockOverlay();
+                    showToast('PIN valid. Akses dibuka.', 'bg-emerald-600');
+                } else {
+                    if (err) err.classList.remove('hidden');
+                }
+            };
+
+            // Isi hak cipta otomatis saat awal muat agar pemain tidak perlu input PIN
+            const initialEl = document.getElementById('app-copyright-lock');
+            restoreAndRenderCopyright(initialEl);
+
+            // Cegah eksekusi fungsi utama bila terkunci akibat perubahan hak cipta
+            const guardedFns = ['openTeacherSetup', 'openStudentJoin', 'enterForestGame', 'validateStudentJoin'];
+            guardedFns.forEach((fnName) => {
+                const orig = window[fnName];
+                if (typeof orig === 'function') {
+                    window[fnName] = function (...args) {
+                        checkIntegrity();
+                        if (window.__CP_LOCKED__ && !unlockedByPin) {
+                            lockApp('blocked_call');
+                            return;
+                        }
+                        return orig.apply(this, args);
+                    };
+                }
+            });
+
+            // Pantau perubahan DOM secara real-time (Inspect Element / script injection)
+            const target = document.getElementById('app-copyright-lock');
+            if (target && typeof MutationObserver !== 'undefined') {
+                const observer = new MutationObserver(() => checkIntegrity());
+                observer.observe(target, { childList: true, characterData: true, subtree: true, attributes: true });
+            }
+
+            checkIntegrity();
+            setInterval(checkIntegrity, 1000);
+        })();
     </script>
 </body>
 </html>
